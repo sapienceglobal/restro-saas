@@ -24,12 +24,29 @@ const PLATFORM_PREFIXES = [
 
 const RESERVED_SUBDOMAINS = new Set(["www", "app", "admin", "api"]);
 
-function extractSubdomain(hostname) {
-  const host = (hostname || "").toLowerCase().replace(/:\d+$/, "");
-  if (!host || host === "localhost" || host === "127.0.0.1") return { kind: "root" };
+const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
 
-  if (host === "admin.localhost" || host.startsWith("admin.")) {
+function extractSubdomain(hostname) {
+  const host = (hostname || "").toLowerCase().replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
+  if (
+    !host ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    IPV4_RE.test(host) ||
+    (host.includes(":") && /^[0-9a-f:]+$/.test(host))
+  ) {
+    return { kind: "root" };
+  }
+
+  const platformDomain = (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || "sapienceresto.local").toLowerCase();
+
+  if (host === "admin.localhost" || host === `admin.${platformDomain}`) {
     return { kind: "admin" };
+  }
+
+  if (host === platformDomain || host === `www.${platformDomain}` || host === `app.${platformDomain}`) {
+    return { kind: "root" };
   }
 
   if (host.endsWith(".localhost")) {
@@ -38,7 +55,6 @@ function extractSubdomain(hostname) {
     return { kind: "root" };
   }
 
-  const platformDomain = (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || "sapienceresto.local").toLowerCase();
   if (host.endsWith(`.${platformDomain}`)) {
     const sub = host.slice(0, -(`.${platformDomain}`).length);
     if (sub && !RESERVED_SUBDOMAINS.has(sub)) return { kind: "tenant", tenant: sub };
