@@ -8,7 +8,7 @@ const SHIPDAY_BASE_URL = 'https://api.shipday.com';
 const isConfigMissing = !SHIPDAY_API_KEY || SHIPDAY_API_KEY.includes('your_');
 
 if (isConfigMissing && process.env.NODE_ENV === 'production') {
-  logger.error('[FATAL] SHIPDAY_API_KEY is not set. Delivery integration will not work.');
+  logger.info('[DELIVERY] SHIPDAY_API_KEY not configured; third-party Shipday dispatch disabled.');
 }
 
 // ── Axios Client with Retry ────────────────────────────────────────────────

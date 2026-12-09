@@ -13,12 +13,7 @@ import { createNotification } from '../controllers/notificationController.js';
 // webhooks. This token is sent in the webhook request header as "token".
 const SHIPDAY_WEBHOOK_TOKEN = process.env.SHIPDAY_WEBHOOK_TOKEN;
 if (!SHIPDAY_WEBHOOK_TOKEN) {
-  if (process.env.NODE_ENV === 'production') {
-    console.error('[FATAL] SHIPDAY_WEBHOOK_TOKEN is not set. Refusing to start with insecure webhooks.');
-    process.exit(1);
-  } else {
-    console.warn('[WARNING] SHIPDAY_WEBHOOK_TOKEN is not set. Webhooks will accept all requests in dev mode.');
-  }
+  logger.warn('[SHIPDAY] SHIPDAY_WEBHOOK_TOKEN is not set. Incoming Shipday webhook endpoints will reject requests until configured.');
 }
 
 const router = Router();
