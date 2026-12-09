@@ -11,6 +11,7 @@ function MerchantLoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [requires2fa, setRequires2fa] = useState(false);
   const [tempToken, setTempToken] = useState("");
   const [pendingTenant, setPendingTenant] = useState(null);
@@ -85,96 +86,190 @@ function MerchantLoginForm() {
   };
 
   return (
-    <div className="min-h-screen grid place-items-center p-6" style={{ background: "var(--bg)" }}>
-      <div className="card max-w-[440px] w-full">
-        <div className="card-b p-8">
-          <div className="flex items-center gap-3 mb-6">
-            <span className="sq lg" style={{ background: "var(--pri)", color: "#fff" }}><b>S</b></span>
-            <div>
-              <h1 className="text-[22px] font-bold">Merchant Admin Portal</h1>
-              <p className="text-xs2 text-ink-3">Secure isolated tenant authentication · 2FA supported</p>
-            </div>
+    <div className="vp-page">
+      <div className="auth-split">
+        {/* Left Editorial Brand Showcase */}
+        <aside className="auth-showcase merchant">
+          <div className="flex items-center justify-between gap-3">
+            <Link href="/" className="flex items-center gap-2.5 text-white">
+              <span className="logo" style={{ background: "rgba(255,255,255,.16)" }}>S</span>
+              <div>
+                <div className="font-b text-md2">Sapience RestaurantCloud</div>
+                <div className="text-xs2" style={{ opacity: 0.78 }}>Merchant Operations Suite</div>
+              </div>
+            </Link>
+            <Link href="/" className="btn sm" style={{ background: "rgba(255,255,255,.14)", color: "#fff", border: "none" }}>
+              Platform Hub
+            </Link>
           </div>
 
-          {error && (
-            <div className="card mb-4" style={{ borderColor: "#dc2626", background: "#fef2f2" }}>
-              <div className="card-b py-2 px-3 text-sm2 text-[#991b1b]">{error}</div>
+          <div className="auth-desk-only my-auto space-y-6">
+            <div>
+              <span className="badge" style={{ background: "rgba(255,255,255,.16)", color: "#fff" }}>
+                Isolated Tenant Workspace
+              </span>
+              <h2 className="display mt-4" style={{ fontSize: "38px", lineHeight: 1.1 }}>
+                Run your storefront, POS &amp; kitchen from one place.
+              </h2>
+              <p className="mt-3 text-sm2" style={{ opacity: 0.86, maxWidth: "440px", lineHeight: 1.65 }}>
+                Automatic tenant detection routes your email directly into your restaurant&apos;s isolated database, live order inbox, menu editor, and 30-theme customizer.
+              </p>
             </div>
-          )}
 
-          {requires2fa ? (
-            <form onSubmit={handleVerify2fa} className="form">
-              <div className="card mb-2" style={{ background: "#f8fafc" }}>
-                <div className="card-b py-2 px-3 text-xs2 text-ink-2">
-                  Two-factor authentication is enabled for <b>{pendingTenant?.name}</b>. Enter the 6-digit code from your Authenticator app.
+            <div className="auth-glass space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="ph has-img" style={{ width: "54px", height: "54px", borderRadius: "12px" }}>
+                  <img src="/img/themes/indian/d1.jpg" alt="Restaurant dishes showcase" />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-b text-sm2">Instant Storefront Sync</div>
+                  <div className="text-xs2" style={{ opacity: 0.8 }}>
+                    Menu, pricing, hours &amp; theme changes publish live in milliseconds.
+                  </div>
                 </div>
               </div>
-              <div className="field">
-                <label>6-Digit Authenticator Code</label>
-                <input
-                  className="inp"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  placeholder="123456"
-                  value={twoFactorCode}
-                  onChange={(e) => setTwoFactorCode(e.target.value)}
-                />
+              <div className="grid grid-cols-3 gap-2 pt-2 text-xs2" style={{ borderTop: "1px solid rgba(255,255,255,.14)" }}>
+                <div><b className="block text-[15px]">POS</b><span style={{ opacity: 0.78 }}>Counter &amp; Tables</span></div>
+                <div><b className="block text-[15px]">KDS</b><span style={{ opacity: 0.78 }}>Live Socket.io</span></div>
+                <div><b className="block text-[15px]">2FA</b><span style={{ opacity: 0.78 }}>TOTP Protected</span></div>
               </div>
-              <button type="submit" disabled={loading} className="btn primary lg w-full justify-center">
-                <Icon name="lock" size={16} />
-                {loading ? "Verifying 2FA…" : "Verify & Sign in"}
-              </button>
-              <button
-                type="button"
-                className="btn sm w-full justify-center"
-                onClick={() => {
-                  setRequires2fa(false);
-                  setTempToken("");
-                  setTwoFactorCode("");
-                }}
-              >
-                Back to password login
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleLogin} className="form">
-              <div className="field">
-                <label>Merchant Email</label>
-                <input
-                  className="inp"
-                  type="email"
-                  required
-                  placeholder="owner@yourrestaurant.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label>Password</label>
-                <input
-                  className="inp"
-                  type="password"
-                  required
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              <button type="submit" disabled={loading} className="btn primary lg w-full justify-center">
-                <Icon name="lock" size={16} />
-                {loading ? "Signing in…" : "Sign in to Merchant Admin"}
-              </button>
-            </form>
-          )}
-
-          <div className="dvd my-5" />
-          <div className="flex items-center justify-between text-sm2">
-            <Link href="/launch" className="underline">Launch New Restaurant</Link>
-            <Link href="/" className="text-ink-3">Home</Link>
+            </div>
           </div>
-        </div>
+
+          <div className="auth-desk-only flex items-center justify-between text-xs2" style={{ opacity: 0.78 }}>
+            <span>New client restaurant?</span>
+            <Link href="/launch" className="text-white underline font-semibold">Launch Store in 60s →</Link>
+          </div>
+        </aside>
+
+        {/* Right Sign-In Form */}
+        <main className="auth-pane-wrap">
+          <div className="auth-pane">
+            <div className="auth-card">
+              <div className="mb-6">
+                <span className="eyebrow"><Icon name="store" size={14} /> Merchant Admin</span>
+                <h1 className="display text-[28px] mt-3">
+                  {requires2fa ? "Two-Factor Verification" : "Sign in to your restaurant"}
+                </h1>
+                <p className="text-sm2 text-ink-3 mt-1">
+                  {requires2fa
+                    ? `Enter the 6-digit authenticator code for ${pendingTenant?.name || "your store"}.`
+                    : "Enter your merchant email and password to access your dashboard."}
+                </p>
+              </div>
+
+              {error && (
+                <div className="alert bad mb-4" role="alert">
+                  <Icon name="alert" size={18} />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {requires2fa ? (
+                <form onSubmit={handleVerify2fa} className="form" noValidate>
+                  <div className="field req">
+                    <label htmlFor="merchant-2fa">6-Digit Authenticator Code</label>
+                    <input
+                      id="merchant-2fa"
+                      name="one-time-code"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      enterKeyHint="done"
+                      maxLength={6}
+                      required
+                      className="inp text-center text-[20px] font-bold tracking-widest"
+                      placeholder="123456"
+                      value={twoFactorCode}
+                      onChange={(e) => setTwoFactorCode(e.target.value)}
+                    />
+                  </div>
+                  <button type="submit" disabled={loading} className="btn primary lg btn-block">
+                    <Icon name="lock" size={16} />
+                    <span>{loading ? "Verifying 2FA…" : "Verify & Sign in"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn sm btn-block"
+                    onClick={() => {
+                      setRequires2fa(false);
+                      setTempToken("");
+                      setTwoFactorCode("");
+                      setError("");
+                    }}
+                  >
+                    Back to password login
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleLogin} className="form" noValidate>
+                  <div className="field req">
+                    <label htmlFor="merchant-email">Merchant Email</label>
+                    <div className="inp-ic">
+                      <Icon name="mail" size={17} />
+                      <input
+                        id="merchant-email"
+                        name="email"
+                        type="email"
+                        autoComplete="username"
+                        spellCheck={false}
+                        enterKeyHint="next"
+                        required
+                        className="inp"
+                        placeholder="owner@yourrestaurant.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="field req">
+                    <label htmlFor="merchant-password">Password</label>
+                    <div className="pw-wrap">
+                      <div className="inp-ic">
+                        <Icon name="lock" size={17} />
+                        <input
+                          id="merchant-password"
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="current-password"
+                          enterKeyHint="done"
+                          required
+                          className="inp"
+                          placeholder="Enter your password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        className="pw-btn"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button type="submit" disabled={loading} className="btn primary lg btn-block">
+                    <Icon name="lock" size={16} />
+                    <span>{loading ? "Signing in…" : "Sign in to Merchant Admin"}</span>
+                  </button>
+                </form>
+              )}
+
+              <div className="dvd my-5" />
+              <div className="flex items-center justify-between text-sm2 flex-wrap gap-2">
+                <Link href="/launch" className="font-b underline">Launch New Restaurant</Link>
+                <div className="flex items-center gap-3 text-ink-3">
+                  <Link href="/pos/pos-login" className="text-ink-2">POS Login</Link>
+                  <Link href="/" className="text-ink-3">Home</Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
       </div>
     </div>
   );

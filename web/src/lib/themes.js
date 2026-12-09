@@ -41,3 +41,53 @@ export const themeClass = (t) =>
 export const money = (n, d = 2) =>
   (n < 0 ? "-" : "") + "$" + Math.abs(Number(n)).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 export const num = (n) => Number(n).toLocaleString("en-US");
+
+const THEME_CATEGORY_MAP = {
+  masala: "casual",
+  trattoria: "casual",
+  dragon: "casual",
+  siam: "casual",
+  aegean: "casual",
+  cedar: "casual",
+  pho: "casual",
+  tapas: "casual",
+  riad: "casual",
+  habesha: "casual",
+  himalaya: "casual",
+  kiku: "fine",
+  noir: "fine",
+  harbor: "fine",
+  lima: "fine",
+  verde: "quick",
+  taqueria: "quick",
+  stack: "quick",
+  sunny: "quick",
+  forno: "quick",
+  aloha: "quick",
+  delancey: "quick",
+  petit: "cafe",
+  scoop: "cafe",
+  smoke: "grill",
+  seoul: "grill",
+  primecut: "grill",
+  anatolia: "grill",
+  island: "grill",
+  chengdu: "grill",
+};
+
+const DARK_THEME_IDS = new Set(["kiku", "smoke", "noir", "seoul", "primecut", "chengdu"]);
+
+export function getThemeCategory(t) {
+  return THEME_CATEGORY_MAP[t?.id] || "casual";
+}
+
+export function isDarkTheme(t) {
+  return DARK_THEME_IDS.has(t?.id) || Boolean(t?.dark);
+}
+
+export function getThemeFontLabel(t) {
+  const firstFont = (s = "") => String(s).split(",")[0].replace(/['"]/g, "").trim();
+  const h = firstFont(t?.fd);
+  const b = firstFont(t?.fb);
+  return h && b && h !== b ? `${h} · ${b}` : h || b || "Fraunces · Inter";
+}

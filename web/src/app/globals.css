@@ -64,3 +64,87 @@
 @utility text-sm2 { font-size: 12.5px; }
 @utility text-md2 { font-size: 15px; }
 @utility font-b { font-weight: 650; }
+
+/* Full-page container query root (enables @container app / tab: / mob: on full-scroll pages) */
+.vp-page {
+  container: app / inline-size;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  position: relative;
+}
+
+/* Password field visibility toggle */
+.pw-wrap { position: relative; }
+.pw-wrap .inp { padding-right: 44px; }
+.pw-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pw-btn:hover { background: var(--sunken); color: var(--ink); }
+
+/* Executive split-screen auth layout */
+.auth-split {
+  display: grid;
+  grid-template-columns: minmax(380px, 46%) minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--bg);
+}
+.auth-showcase {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 40px 44px;
+  color: #fff;
+  overflow: hidden;
+}
+.auth-showcase.merchant {
+  background: radial-gradient(700px 420px at 10% 0%, rgba(22, 179, 198, 0.25), transparent 60%),
+    linear-gradient(155deg, #072F2E 0%, #0B5E5B 55%, #0E8F8A 100%);
+}
+.auth-showcase.super {
+  background: radial-gradient(700px 420px at 90% 0%, rgba(233, 162, 27, 0.18), transparent 60%),
+    linear-gradient(155deg, #0B0F14 0%, #141D26 58%, #1C2B36 100%);
+}
+.auth-glass {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  border-radius: 18px;
+  padding: 18px;
+}
+.auth-pane-wrap {
+  display: grid;
+  place-items: center;
+  padding: 36px 24px;
+  background: var(--bg);
+}
+.auth-pane {
+  width: min(440px, 100%);
+}
+.auth-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 32px;
+  box-shadow: 0 18px 45px rgba(18, 22, 26, 0.07);
+}
+@container app (max-width: 960px) {
+  .auth-split { grid-template-columns: 1fr; }
+  .auth-showcase { padding: 24px 20px; gap: 18px; }
+  .auth-showcase .auth-desk-only { display: none; }
+  .auth-pane-wrap { padding: 24px 16px 40px; }
+  .auth-card { padding: 22px; border-radius: 18px; }
+}

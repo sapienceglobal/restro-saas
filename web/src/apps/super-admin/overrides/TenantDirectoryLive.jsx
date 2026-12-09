@@ -238,7 +238,7 @@ export default function TenantDirectoryLive() {
                   <tr key={t.tenantId}>
                     <td>
                       <b>{t.name}</b>
-                      <div className="text-xs2 text-ink-3">{t.subdomain}.localhost:3000 {t.customDomain ? `· ${t.customDomain}` : ""}</div>
+                      <div className="text-xs2 text-ink-3">/site/{t.tenantId} {t.customDomain ? `· ${t.customDomain}` : `· ${t.subdomain}`}</div>
                     </td>
                     <td>
                       <div>{t.ownerName}</div>
