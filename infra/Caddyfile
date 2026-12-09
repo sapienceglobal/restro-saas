@@ -1,0 +1,42 @@
+# Sapience RestaurantCloud — Production Edge Router with Zero-Touch Custom Domain SSL
+# Uses Caddy On-Demand TLS backed by Control Plane validation (`/api/platform/verify-domain-caddy`)
+
+{
+  email admin@sapienceresto.com
+  on_demand_tls {
+    ask http://127.0.0.1:5050/api/platform/verify-domain-caddy
+  }
+}
+
+# Primary API Gateway
+api.sapienceresto.com {
+  reverse_proxy 127.0.0.1:5050
+}
+
+# Wildcard Subdomains (*.sapienceresto.com) + Unlimited Merchant Custom Domains
+:443 {
+  tls {
+    on_demand
+  }
+
+  encode zstd gzip
+
+  # API & WebSocket traffic -> Multi-tenant Node/Express Backend
+  @backend path /api/* /socket.io/* /uploads/*
+  handle @backend {
+    reverse_proxy 127.0.0.1:5050 {
+      header_up Host {http.request.host}
+      header_up X-Forwarded-Host {http.request.host}
+      header_up X-Forwarded-Proto https
+    }
+  }
+
+  # All Storefronts, POS, KDS, Merchant Admin & Super Admin -> Next.js App Router
+  handle {
+    reverse_proxy 127.0.0.1:3000 {
+      header_up Host {http.request.host}
+      header_up X-Forwarded-Host {http.request.host}
+      header_up X-Forwarded-Proto https
+    }
+  }
+}

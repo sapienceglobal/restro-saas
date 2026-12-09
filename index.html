@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sapience RestaurantCloud · UI Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=Fraunces:opsz,wght@9..144,500..700&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="assets/css/sapience.css">
+<link rel="stylesheet" href="assets/css/themes.css">
+<style>
+  body{background:var(--bg)}
+  .hub{container:app/inline-size;min-height:100vh}
+  .app-card{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);transition:.18s}
+  .app-card:hover{transform:translateY(-3px);box-shadow:var(--sh-2)}
+  .app-thumb{height:150px;border-radius:15px 15px 0 0;display:grid;place-items:center;position:relative;overflow:hidden}
+  .app-thumb .n{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.9);color:var(--ink);font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px}
+  .sw{border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  .sw i{display:block;height:64px}
+  .sw div{padding:8px 10px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="hub" id="hub"></div>
+<script src="assets/js/sapience.js"></script>
+<script src="assets/js/themes.js"></script>
+<script>
+(function(){
+  const { icon: ic, btn, card } = S;
+  const groups = [
+    ['Public web', 'Responsive websites · 360 → 1440px', [
+      ['marketing.html', 'SaaS marketing website', 20, 'globe', 'Home, features, pricing, plan comparison, themes, case studies, demo booking, help.', 'linear-gradient(135deg,#E8F6F5,#C9EBE8)'],
+      ['onboarding.html', 'Merchant onboarding', 18, 'flag', 'Signup → verification → plan → location → menu → branding → domain → payments → go-live.', 'linear-gradient(135deg,#EFEBFC,#D9D0FA)'],
+      ['storefront.html', 'Restaurant website', 36, 'store', 'Full ordering website in 30 themes: home, menu, table booking, catering, cart, checkout, payments, tracking, rewards.', 'linear-gradient(135deg,#FCF0E8,#F7D9C6)'],
+    ]],
+    ['Back-office web', 'Persistent sidebar · role-based dashboards', [
+      ['merchant-admin.html', 'Merchant Admin', 46, 'grid', 'Locations, menu, orders, delivery, tables, POS, kitchen, inventory, CRM, analytics, team, billing, theme.', 'linear-gradient(135deg,#E8F6F5,#B9E3DF)'],
+      ['super-admin.html', 'Platform Super Admin', 35, 'shield', 'Tenants, lifecycle, plans, entitlements, billing & dunning, providers, health, security, privacy.', 'linear-gradient(135deg,#E7EFF9,#C8D9EF)'],
+      ['support-partner.html', 'Support & Partner portal', 15, 'life', 'Case desk, SLA, escalations, consented access, impersonation log, partner referrals & commissions.', 'linear-gradient(135deg,#FCF2DF,#F3DDAF)'],
+    ]],
+    ['In-store devices', 'Landscape tablets & kitchen screens', [
+      ['pos.html', 'POS / cashier', 9, 'monitor', 'PIN login, open register, order builder, modifiers, discounts, split pay, receipt, refund, drawer close.', 'linear-gradient(135deg,#F0F0EC,#DCDCD5)'],
+      ['kds.html', 'Kitchen display (KDS)', 5, 'chef', 'Dark theme station queue, ticket detail, item bump, priority timers, station configuration.', 'linear-gradient(135deg,#2A3035,#15191C)'],
+    ]],
+    ['Mobile apps', 'iOS & Android · React Native frames 390 × 844', [
+      ['customer-app.html', 'Customer app (white-label)', 26, 'phone', 'Branded app in 30 themes: splash, browse, customize, cart, checkout, wallet pay, tracking, loyalty, offers.', 'linear-gradient(135deg,#FCF0E8,#F2C9AE)'],
+      ['merchant-app.html', 'Merchant operations app', 18, 'bag', 'MFA, branch switch, live orders, accept/reject, prep, dispatch, 86 items, sales, approvals, sync.', 'linear-gradient(135deg,#E8F6F5,#C9EBE8)'],
+      ['waiter-app.html', 'Waiter app', 7, 'utensils', 'PIN login, floor map, table order, course firing, transfer/merge, split bill, tap-to-pay.', 'linear-gradient(135deg,#EFEBFC,#D9D0FA)'],
+      ['rider-app.html', 'Rider app', 10, 'bike', 'Availability, assignments, pickup verify, navigation handoff, proof, failed delivery, earnings.', 'linear-gradient(135deg,#E7F4EC,#BFE1CC)'],
+    ]],
+  ];
+  const total = groups.reduce((a,g)=>a+g[2].reduce((b,x)=>b+x[2],0),0);
+  const tokens = [['--pri','Primary teal','#0E8F8A'],['--pri-700','Primary 700','#08625F'],['--pri-50','Primary 50','#E8F6F5'],['--cyan','Accent cyan','#16B3C6'],['--ink','Ink','#1D2125'],['--ink-3','Muted','#767D85'],['--bg','Background','#F7F7F4'],['--line','Border','#E7E6E1'],['--ok','Success','#1E8A50'],['--warn','Warning','#A86A12'],['--bad','Danger','#C2372D'],['--info','Info','#2A65AA']];
+
+  document.getElementById('hub').innerHTML = `
+  <header class="nav"><div class="site-in"><span class="logo">S</span><b class="md">Sapience RestaurantCloud</b><span class="tag hide-m">UI design v1.0</span><div class="ml-auto flex g8"><a class="btn ghost sm hide-m" href="#system">Design system</a><a class="btn sm primary" href="merchant-admin.html">Open Merchant Admin</a></div></div></header>
+  <section class="sec" style="padding-bottom:32px"><div class="site-in">
+    <span class="eyebrow">${ic('layers',14)} Enterprise multi-tenant restaurant SaaS</span>
+    <h1 class="display hero-t mt16" style="max-width:900px">Every panel and app, designed in HTML, CSS &amp; JS.</h1>
+    <p class="lead mt16" style="max-width:760px">${total} interactive screens across 12 applications, built on one tokenized design system. Each screen supports default, loading, empty, error, offline and permission-denied states.</p>
+    <div class="kpis mt24">${[[total,'Screens'],['12','Apps & panels'],['6','States per screen'],['3','Breakpoints']].map(([v,l])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>
+  </div></section>
+  ${groups.map(([g,d,apps])=>`<section style="padding:20px 0"><div class="site-in"><div class="flex between mb16 wrap g8"><div><h2 class="xl b">${g}</h2><div class="sm m">${d}</div></div><span class="tag">${apps.reduce((a,x)=>a+x[2],0)} screens</span></div><div class="grid c3">${apps.map(([href,t,n,i,desc,bg])=>`<a class="card app-card" href="${href}"><div class="app-thumb" style="background:${bg}"><span class="sq lg" style="width:64px;height:64px;border-radius:20px;background:rgba(255,255,255,.85);color:var(--pri-700)">${ic(i,30)}</span><span class="n">${n} screens</span></div><div class="card-b"><div class="flex between"><b class="md">${t}</b>${ic('arrowR',18)}</div><p class="sm m mt4">${desc}</p></div></a>`).join('')}</div></div></section>`).join('')}
+
+  <section class="sec" id="themes" style="padding-bottom:24px"><div class="site-in">
+    <div class="flex between wrap g12 mb16"><div><h2 class="display sec-t">30 restaurant themes</h2><p class="lead mt8" style="max-width:720px">Each theme has its own brand, cuisine, typography, colours, hero layout, menu cards and photography. The 30 website pages and 26 app screens render in every theme.</p></div></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${S.THEMES.map((t, i) => `<div class="thc"><div class="pv">${S.pimg(S.timg(t, 'hero'), '', 'height:100%')}<div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.78),transparent 60%)"></div><span class="badge nd" style="position:absolute;top:12px;left:12px;background:rgba(255,255,255,.92);color:#111">${String(i + 1).padStart(2, '0')}</span><div style="position:absolute;left:16px;bottom:12px;right:16px;color:#fff"><div style="font-family:${t.fd};font-weight:${t.fdw};font-size:26px;line-height:1.05;${t.up ? 'text-transform:uppercase' : ''}">${t.name}</div><div class="xs" style="opacity:.85;margin-top:4px">${t.cuisine}</div></div></div><div class="card-b"><div class="flex between g8"><div class="sw3">${[t.c.pri, t.c.acc, t.c.bg, t.c.dark].map((c) => `<i style="background:${c}"></i>`).join('')}</div><span class="xs m">${t.dark ? 'Dark' : 'Light'} · ${t.hero.replace('-', ' ')}</span></div><div class="flex g8 mt12"><a class="btn sm primary f1" href="storefront.html" onclick="S.setTheme('${t.id}')">${ic('globe', 14)}Website</a><a class="btn sm f1" href="customer-app.html" onclick="S.setTheme('${t.id}')">${ic('phone', 14)}App</a></div></div></div>`).join('')}</div>
+  </div></section>
+
+  <section class="sec" id="system"><div class="site-in">
+    <h2 class="display sec-t">Design system</h2><p class="lead mt8 mb24">Light-first premium UI · off-white surfaces, charcoal ink, restrained teal/cyan accent, warm food imagery. Tenant storefronts override tokens without touching back-office.</p>
+    <div class="grid c21">
+      ${card('Color tokens',`<div class="grid c6" style="gap:10px">${tokens.map(([v,n,h])=>`<div class="sw"><i style="background:var(${v})"></i><div><b>${n}</b><div class="mono xs m">${h}</div></div></div>`).join('')}</div><div class="dvd"></div><div class="flex g12 wrap"><div class="t-tenant card p12 f1"><div class="xs m mb8">Tenant theme override (.t-tenant)</div><div class="flex g8">${btn('Order now','primary sm')}${S.badge('Open','ok')}<span class="swatch" style="background:var(--pri)"></span></div></div><div class="t-dark card p12 f1" style="background:#171B1E"><div class="xs m mb8">Kitchen dark theme (.t-dark)</div><div class="flex g8">${btn('Bump','primary sm')}${S.badge('Late','bad')}</div></div></div>`)}
+      ${card('Typography',`<div class="display" style="font-size:36px">Fraunces display</div><div class="sm m mb12">Marketing & storefront headings</div><div style="font-size:23px;font-weight:660;letter-spacing:-.02em">Inter 23 / Page title</div><div style="font-size:15px;font-weight:620" class="mt8">Inter 15 / Card title</div><div class="mt8">Inter 14 / Body text for tables, forms and lists.</div><div class="sm m mt8">Inter 12.5 / Meta & helper text</div><div class="mono mt8">JetBrains Mono · IDs & codes</div>`)}
+    </div>
+    <div class="grid c3 mt16">
+      ${card('Buttons & badges',`<div class="flex g8 wrap">${btn('Primary','primary','plus')}${btn('Secondary')}${btn('Soft','soft')}${btn('Ghost','ghost')}${btn('Danger','danger')}${btn('','icon','more')}</div><div class="flex g8 wrap mt16">${['Active','Pending','Failed','New','Draft'].map(x=>S.st(x)).join('')}${S.tag('Tag')}</div>`)}
+      ${card('Form controls',`<div class="form">${S.field('Label',S.inp('Placeholder'),'Helper text')}<div class="field err"><label>With error</label>${S.inp('','bad@')}<div class="hint">Enter a valid email</div></div><div class="flex g16 wrap">${S.tg(true,'Toggle')}${S.ck(true,'Checkbox')}${S.rd('r',true,'Radio')}</div>${S.seg(['Day','Week','Month'],1)}${S.chips(['All','Open','Closed'])}</div>`)}
+      ${card('Feedback & states',`${S.alert('ok','Saved','Changes published.')}<div class="mt8">${S.alert('warn','Low stock','5 ingredients below par.')}</div><div class="mt12">${S.prog(64)}</div><div class="mt12">${S.steps(['Cart','Details','Pay'],1)}</div><div class="mt12 flex g8"><div class="sk" style="width:40px;height:40px;border-radius:50%"></div><div class="f1 col g6"><div class="sk" style="height:12px;width:70%"></div><div class="sk" style="height:12px;width:40%"></div></div></div>`)}
+    </div>
+    <div class="grid c2 mt16">
+      ${card('How to review the designs',`<div class="col g12">${[['list','Screens','Every page has a floating design toolbar. “Screens” lists all screens; ‹ › or the [ and ] keys step through them.'],['eye','States','Switch Default / Loading / Empty / Error / Offline / Denied to preview each state on any screen.'],['monitor','Viewports','Web panels can be previewed at Desktop (1440), Tablet (1024) and Mobile (390) widths.'],['grid','All screens','Mobile apps have an “All screens” overview showing every phone frame at once.'],['x','Hide toolbar','Press D to hide or show the toolbar for clean screenshots.']].map(([i,t,d])=>`<div class="flex g12 top">${S.sq(i)}<div><b>${t}</b><div class="sm m">${d}</div></div></div>`).join('')}</div>`)}
+      ${card('File structure',`<div class="mono sm" style="background:var(--sunken);border-radius:12px;padding:14px;line-height:1.75;white-space:pre">index.html                 ← this hub
+assets/css/sapience.css    ← tokens + components
+assets/js/sapience.js      ← icons, components, charts,
+                             router, states, toolbar
+assets/js/screens/*.js     ← one file per app
+marketing.html  onboarding.html  storefront.html
+merchant-admin.html  super-admin.html
+support-partner.html  pos.html  kds.html
+customer-app.html  merchant-app.html
+waiter-app.html  rider-app.html</div>`)}
+    </div>
+  </div></section>
+  <footer class="foot" style="padding-bottom:40px"><div class="site-in flex between wrap g8 sm"><span>Sapience RestaurantCloud · UI design based on Master PRD v1.0 (17 Nov 2026)</span><span>Sample data is fictional</span></div></footer>`;
+})();
+</script>
+</body>
+</html>

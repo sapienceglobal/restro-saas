@@ -1,0 +1,86 @@
+name: White-Label Restaurant Mobile App Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      tenant_id:
+        description: "Tenant slug in Sapience Control Plane (e.g. bombay-bistro)"
+        required: true
+        type: string
+      app_name:
+        description: "Display app name on Play Store / Home Screen"
+        required: true
+        type: string
+      bundle_id:
+        description: "Android applicationId (e.g. com.sapience.bombaybistro)"
+        required: true
+        type: string
+      api_base_url:
+        description: "Backend API origin URL"
+        required: true
+        default: "https://api.sapienceresto.com"
+        type: string
+      primary_color_hex:
+        description: "Primary theme color hex (e.g. #7A1420)"
+        required: false
+        default: "#FDB714"
+        type: string
+      secondary_color_hex:
+        description: "Secondary theme color hex (e.g. #1B0D0A)"
+        required: false
+        default: "#430805"
+        type: string
+      build_format:
+        description: "Build output format"
+        required: true
+        default: "apk"
+        type: choice
+        options:
+          - apk
+          - appbundle
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/customer_app_template
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Patch Android applicationId & App Label for Tenant
+        run: |
+          sed -i "s/applicationId = \".*\"/applicationId = \"${{ inputs.bundle_id }}\"/" android/app/build.gradle.kts || \
+          sed -i "s/applicationId \".*\"/applicationId \"${{ inputs.bundle_id }}\"/" android/app/build.gradle
+          sed -i "s/android:label=\".*\"/android:label=\"${{ inputs.app_name }}\"/" android/app/src/main/AndroidManifest.xml
+
+      - name: Install dependencies & build release binary
+        run: |
+          flutter pub get
+          flutter build ${{ inputs.build_format }} --release \
+            --dart-define=TENANT_ID="${{ inputs.tenant_id }}" \
+            --dart-define=APP_NAME="${{ inputs.app_name }}" \
+            --dart-define=API_BASE_URL="${{ inputs.api_base_url }}" \
+            --dart-define=PRIMARY_COLOR_HEX="${{ inputs.primary_color_hex }}" \
+            --dart-define=SECONDARY_COLOR_HEX="${{ inputs.secondary_color_hex }}"
+
+      - name: Upload White-Label Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.tenant_id }}-${{ inputs.build_format }}
+          path: |
+            mobile/customer_app_template/build/app/outputs/flutter-apk/app-release.apk
+            mobile/customer_app_template/build/app/outputs/bundle/release/app-release.aab
