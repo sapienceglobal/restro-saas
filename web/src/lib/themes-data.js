@@ -2191,6 +2191,14 @@ export const THEMES = [
         "img": "d8",
         "cat": "Tea",
         "veg": 1
+      },
+      {
+        "n": "Pistachio Baklava",
+        "d": "Crisp phyllo layers, roasted Aleppo pistachios, orange-blossom syrup",
+        "p": 8.5,
+        "img": "d7",
+        "cat": "Sweets",
+        "veg": 1
       }
     ],
     "badge": "Mezze & charcoal grill",

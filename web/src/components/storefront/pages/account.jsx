@@ -1,33 +1,59 @@
+"use client";
 /* Account pages: orders, reorder, favourites, rewards, profile, help. */
-import { Alert, Av, Badge, Btn, Card, Ck, Field, Icon, Inp, InpIcon, Prog, Sq, Srow, St, Tabs, Ta, Tg, Timeline } from "@/components/ui";
-import { Chips, Opts, ToastOn } from "@/components/ui/interactive";
+import { useMemo, useState } from "react";
+import { Alert, Av, Badge, Btn, Card, Ck, Field, Icon, Inp, InpIcon, Prog, Sq, Srow, St, Ta, Tg, Timeline } from "@/components/ui";
+import { Chips, InteractiveTabs, Opts, ToastOn, useToast } from "@/components/ui/interactive";
 import Go from "../Go";
 import { $, lines, MenuBlock, num, P, Page, Summary, Td } from "../kit";
+import { useOptionalStorefrontCart } from "../StorefrontCartContext";
 
 const GoBtn = ({ to, kind, icon, children }) => (
   <Go as="button" to={to} className={`btn ${kind}`}>{icon && <Icon name={icon} size={kind.includes("sm") ? 15 : 17} />}<span>{children}</span></Go>
 );
 
-export const OrderHistory = ({ t }) => (
-  <Page t={t} title="Your orders" sub="Track, reorder or get help with past orders" k="d4">
-    <Tabs options={["All", "Delivery", "Pickup", "Dine-in"]} />
-    <div className="flex flex-col gap-3 mt-4">
-      {t.menu.slice(0, 6).map((m, i) => (
-        <Go as="div" to="order-details" className="card hov" key={m.n}>
-          <div className="card-b flex items-center gap-4 flex-wrap">
-            <P t={t} k={m.img} style={{ width: 76, height: 76, borderRadius: "var(--t-rs)" }} />
-            <div className="flex-1" style={{ minWidth: 180 }}>
-              <div className="flex items-center gap-2"><b>{m.n} + {i + 1} more</b><St>{i === 0 ? "Out for delivery" : i === 4 ? "Cancelled" : "Delivered"}</St></div>
-              <div className="text-sm2 mut">#SR-{10492 - i * 3} · {["Today", "Nov 16", "Nov 12", "Nov 8", "Oct 30", "Oct 21"][i]} · {["Delivery", "Pickup", "Delivery", "Dine-in", "Delivery", "Pickup"][i]}</div>
-            </div>
-            <b className="tnum">{$(m.p * 2 + 12.4)}</b>
-            <GoBtn to="reorder" kind="sm" icon="refresh">Reorder</GoBtn>
-          </div>
-        </Go>
-      ))}
-    </div>
-  </Page>
-);
+export function OrderHistory({ t }) {
+  const [tabIdx, setTabIdx] = useState(0);
+  const tabs = ["All", "Delivery", "Pickup", "Dine-in"];
+  const modes = ["Delivery", "Pickup", "Delivery", "Dine-in", "Delivery", "Pickup"];
+
+  const orders = useMemo(() => {
+    const base = (t.menu || []).slice(0, 6).map((m, i) => ({
+      m,
+      i,
+      mode: modes[i % modes.length],
+      status: i === 0 ? "Out for delivery" : i === 4 ? "Cancelled" : "Delivered",
+      date: ["Today", "Nov 16", "Nov 12", "Nov 8", "Oct 30", "Oct 21"][i] || "Recent",
+    }));
+    const activeLabel = tabs[tabIdx];
+    if (activeLabel === "All") return base;
+    return base.filter((o) => o.mode === activeLabel);
+  }, [t.menu, tabIdx]);
+
+  return (
+    <Page t={t} title="Your orders" sub="Track, reorder or get help with past orders" k="d4">
+      <InteractiveTabs options={tabs} value={tabIdx} onChange={setTabIdx} />
+      <div className="flex flex-col gap-3 mt-4">
+        {orders.length === 0 ? (
+          <Card><div className="card-b text-center py-8 mut">No {tabs[tabIdx].toLowerCase()} orders yet.</div></Card>
+        ) : (
+          orders.map(({ m, i, mode, status, date }) => (
+            <Go as="div" to="order-details" className="card hov" key={m.n}>
+              <div className="card-b flex items-center gap-4 flex-wrap">
+                <P t={t} k={m.img} style={{ width: 76, height: 76, borderRadius: "var(--t-rs)" }} />
+                <div className="flex-1" style={{ minWidth: 180 }}>
+                  <div className="flex items-center gap-2"><b>{m.n} + {i + 1} more</b><St>{status}</St></div>
+                  <div className="text-sm2 mut">#SR-{10492 - i * 3} · {date} · {mode}</div>
+                </div>
+                <b className="tnum">{$(m.p * 2 + 12.4)}</b>
+                <GoBtn to="reorder" kind="sm" icon="refresh">Reorder</GoBtn>
+              </div>
+            </Go>
+          ))
+        )}
+      </div>
+    </Page>
+  );
+}
 
 export const OrderDetails = ({ t }) => (
   <Page t={t} title="Order #SR-10486" sub="Delivered Nov 16" k="d5" back="order-history">
@@ -65,9 +91,27 @@ export const Reorder = ({ t }) => (
   </Page>
 );
 
-export const Favorites = ({ t }) => (
-  <Page t={t} title="Your favourites" sub="5 saved dishes" k="d7"><MenuBlock t={t} items={t.menu.slice(0, 5)} /></Page>
-);
+export function Favorites({ t }) {
+  const cart = useOptionalStorefrontCart();
+  const favKeys = cart?.favorites || [];
+  const savedItems = (t.menu || []).filter((m) => favKeys.includes(String(m._id || m.n)));
+
+  return (
+    <Page t={t} title="Your favourites" sub={`${savedItems.length} saved ${savedItems.length === 1 ? "dish" : "dishes"}`} k="d7">
+      {savedItems.length === 0 ? (
+        <Card>
+          <div className="card-b text-center py-10">
+            <b>No saved dishes yet</b>
+            <p className="text-sm2 mut mt-1">Tap the heart icon on any dish card to save your favourites here.</p>
+            <div className="mt-4"><GoBtn to="menu-landing" kind="primary lg" icon="book">Browse menu</GoBtn></div>
+          </div>
+        </Card>
+      ) : (
+        <MenuBlock t={t} items={savedItems} />
+      )}
+    </Page>
+  );
+}
 
 export const Rewards = ({ t }) => (
   <Page t={t} title="Rewards & wallet" sub="Earn 10 points per $1 · redeem for free dishes" k="d8">
@@ -107,76 +151,104 @@ export const Rewards = ({ t }) => (
   </Page>
 );
 
-export const Profile = ({ t }) => (
-  <Page t={t} title="Your account" k="d3">
-    <div className="grid gap-6 grid-cols-[260px_minmax(0,1fr)] mob:grid-cols-1">
-      <div className="card"><div className="card-b">
-        {["Profile", "Addresses", "Payment methods", "Notifications", "Privacy & data"].map((x, i) => <div key={x} className={`sdr-i ${i ? "" : "on"}`}><Icon name={["user", "pin", "card", "bell", "shield"][i]} size={16} />{x}</div>)}
-        <div className="dvd" />
-        <div className="sdr-i"><Icon name="logout" size={16} />Sign out</div>
-      </div></div>
-      <div className="flex flex-col gap-4">
-        <Card title="Profile" actions={<Btn kind="sm primary">Save</Btn>}>
-          <div className="flex items-center gap-4 mb-4"><Av name="Aisha Khan" className="xl" /><div><Btn kind="sm">Change photo</Btn></div></div>
-          <div className="form">
-            <div className="grid grid-cols-2 gap-4 mob:grid-cols-1"><Field label="First name"><Inp value="Aisha" /></Field><Field label="Last name"><Inp value="Khan" /></Field></div>
-            <div className="grid grid-cols-2 gap-4 mob:grid-cols-1"><Field label="Mobile"><Inp value="+1 212 555 0142" /></Field><Field label="Email"><Inp value="aisha.k@example.com" /></Field></div>
-            <Field label="Dietary preferences"><Chips options={["Vegetarian", "No nuts", "Halal", "Gluten-free"]} active={[1]} multi /></Field>
-          </div>
-        </Card>
-        <Card title="Addresses" actions={<Btn kind="sm" icon="plus">Add</Btn>}>
-          {[["Home", "55 Bleecker St, Apt 4B", 1], ["Work", "500 7th Ave, Floor 12", 0]].map(([a, b, d]) => (
-            <div className="srow" key={a}>
-              <Sq icon={a === "Home" ? "home" : "brief"} tone="n" />
-              <div className="flex-1 min-w-0"><div className="t">{a} {d ? <Badge tone="pri" className="nd">Default</Badge> : null}</div><div className="d">{b}</div></div>
-              <Btn kind="sm ghost icon" icon="edit" aria-label={`Edit ${a} address`} />
-            </div>
-          ))}
-        </Card>
-        <Card title="Privacy & data">
-          <Srow title="Marketing emails"><Tg on /></Srow>
-          <Srow title="SMS offers"><Tg /></Srow>
-          <div className="flex items-center gap-2 mt-3 flex-wrap"><Btn kind="sm" icon="download">Download my data</Btn><Btn kind="sm danger" icon="trash">Delete account</Btn></div>
-        </Card>
-      </div>
-    </div>
-  </Page>
-);
+export function Profile({ t }) {
+  const toast = useToast();
+  const [section, setSection] = useState("Profile");
 
-export const Help = ({ t }) => (
-  <Page t={t} title="Help & feedback" k="d6">
-    <div className="sf-2col even">
-      <div className="flex flex-col gap-4">
-        <Card title="How was order #SR-10486?">
-          <div className="flex items-center gap-2 justify-center">
-            {["😞", "😕", "😐", "🙂", "😍"].map((e, i) => <button type="button" key={e} className="btn ghost" style={{ height: 56, width: 56, fontSize: 28, background: i === 4 ? "var(--t-soft)" : undefined }} aria-label={`Rating ${i + 1} of 5`}>{e}</button>)}
-          </div>
-          <div className="mt-4"><Chips options={["Tasty", "Arrived hot", "Well packed", "Friendly rider", "Good value"]} active={[0, 1, 2]} multi /></div>
-          <div className="mt-3"><Ta placeholder="Tell us more (optional)" rows={3} /></div>
-          <div className="mt-3"><ToastOn className="btn primary btn-block" toast="Thanks for the feedback!"><span>Send feedback</span></ToastOn></div>
-        </Card>
-        <Card title="Problem with an order?">
-          <Opts className="grid grid-cols-2 gap-4 mob:grid-cols-1">{["Missing item", "Wrong item", "Quality issue", "Late delivery"].map((x) => <span key={x} className="text-sm2 font-b">{x}</span>)}</Opts>
-          <div className="mt-3"><ToastOn className="btn btn-block" toast="Request sent · reply within 1 hour"><Icon name="undo" size={17} /><span>Request a refund</span></ToastOn></div>
-        </Card>
-      </div>
-      <div className="flex flex-col gap-4">
-        <Card title="FAQ">
-          {["Can I change my delivery address?", "Can I cancel my order?", "How do points work?", "Do you cater events?"].map((q, i) => (
-            <details className="srow" style={{ display: "block" }} open={i === 0} key={q}>
-              <summary className="t cursor-pointer">{q}</summary>
-              <p className="text-sm2 mut mt-2">You can make changes until the kitchen accepts your order. After that, call the restaurant directly.</p>
-            </details>
+  return (
+    <Page t={t} title="Your account" k="d3">
+      <div className="grid gap-6 grid-cols-[260px_minmax(0,1fr)] mob:grid-cols-1">
+        <div className="card"><div className="card-b">
+          {["Profile", "Addresses", "Payment methods", "Notifications", "Privacy & data"].map((x, i) => (
+            <button
+              type="button"
+              key={x}
+              className={`sdr-i w-full text-left bg-transparent border-0 ${section === x ? "on" : ""}`}
+              onClick={() => setSection(x)}
+            >
+              <Icon name={["user", "pin", "card", "bell", "shield"][i]} size={16} />{x}
+            </button>
           ))}
-        </Card>
-        <Card title="Contact us">
-          <div className="flex flex-col gap-2">
-            <Btn kind="btn-block" icon="call">Call {t.phone}</Btn>
-            <Btn kind="btn-block" icon="msg">Chat with us</Btn>
-            <Btn kind="btn-block" icon="mail">Email the restaurant</Btn>
-          </div>
-        </Card>
+          <div className="dvd" />
+          <Go to="sign-in" className="sdr-i"><Icon name="logout" size={16} />Sign out</Go>
+        </div></div>
+        <div className="flex flex-col gap-4">
+          <Card title="Profile" actions={<Btn kind="sm primary" onClick={() => toast?.("Profile saved")}>Save</Btn>}>
+            <div className="flex items-center gap-4 mb-4"><Av name="Guest User" className="xl" /><div><Btn kind="sm" onClick={() => toast?.("Photo upload available when signed in")}>Change photo</Btn></div></div>
+            <div className="form">
+              <div className="grid grid-cols-2 gap-4 mob:grid-cols-1"><Field label="First name"><Inp placeholder="First name" /></Field><Field label="Last name"><Inp placeholder="Last name" /></Field></div>
+              <div className="grid grid-cols-2 gap-4 mob:grid-cols-1"><Field label="Mobile"><Inp placeholder="+1 212 555 0142" /></Field><Field label="Email"><Inp placeholder="you@example.com" /></Field></div>
+              <Field label="Dietary preferences"><Chips options={["Vegetarian", "No nuts", "Halal", "Gluten-free"]} active={[]} multi /></Field>
+            </div>
+          </Card>
+          <Card title="Addresses" actions={<Btn kind="sm" icon="plus" onClick={() => toast?.("Enter a new address at checkout")}>Add</Btn>}>
+            {[["Home", "55 Bleecker St, Apt 4B", 1], ["Work", "500 7th Ave, Floor 12", 0]].map(([a, b, d]) => (
+              <div className="srow" key={a}>
+                <Sq icon={a === "Home" ? "home" : "brief"} tone="n" />
+                <div className="flex-1 min-w-0"><div className="t">{a} {d ? <Badge tone="pri" className="nd">Default</Badge> : null}</div><div className="d">{b}</div></div>
+                <Btn kind="sm ghost icon" icon="edit" aria-label={`Edit ${a} address`} />
+              </div>
+            ))}
+          </Card>
+          <Card title="Privacy & data">
+            <Srow title="Marketing emails"><Tg on /></Srow>
+            <Srow title="SMS offers"><Tg /></Srow>
+            <div className="flex items-center gap-2 mt-3 flex-wrap"><Btn kind="sm" icon="download">Download my data</Btn><Btn kind="sm danger" icon="trash">Delete account</Btn></div>
+          </Card>
+        </div>
       </div>
-    </div>
-  </Page>
-);
+    </Page>
+  );
+}
+
+export function Help({ t }) {
+  const [rating, setRating] = useState(4);
+  return (
+    <Page t={t} title="Help & feedback" k="d6">
+      <div className="sf-2col even">
+        <div className="flex flex-col gap-4">
+          <Card title="How was your experience?">
+            <div className="flex items-center gap-2 justify-center">
+              {["😞", "😕", "😐", "🙂", "😍"].map((e, i) => (
+                <button
+                  type="button"
+                  key={e}
+                  className="btn ghost"
+                  style={{ height: 56, width: 56, fontSize: 28, background: i === rating ? "var(--t-soft)" : undefined }}
+                  aria-label={`Rating ${i + 1} of 5`}
+                  aria-pressed={i === rating}
+                  onClick={() => setRating(i)}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+            <div className="mt-4"><Chips options={["Tasty", "Arrived hot", "Well packed", "Friendly rider", "Good value"]} active={[0, 1, 2]} multi /></div>
+            <div className="mt-3"><Ta placeholder="Tell us more (optional)" rows={3} /></div>
+            <div className="mt-3"><ToastOn className="btn primary btn-block" toast="Thanks for the feedback!"><span>Send feedback</span></ToastOn></div>
+          </Card>
+          <Card title="Problem with an order?">
+            <Opts className="grid grid-cols-2 gap-4 mob:grid-cols-1">{["Missing item", "Wrong item", "Quality issue", "Late delivery"].map((x) => <span key={x} className="text-sm2 font-b">{x}</span>)}</Opts>
+            <div className="mt-3"><ToastOn className="btn btn-block" toast="Request sent · reply within 1 hour"><Icon name="undo" size={17} /><span>Request a refund</span></ToastOn></div>
+          </Card>
+        </div>
+        <div className="flex flex-col gap-4">
+          <Card title="FAQ">
+            {["Can I change my delivery address?", "Can I cancel my order?", "How do points work?", "Do you cater events?"].map((q, i) => (
+              <details className="srow" style={{ display: "block" }} open={i === 0} key={q}>
+                <summary className="t cursor-pointer">{q}</summary>
+                <p className="text-sm2 mut mt-2">You can make changes until the kitchen accepts your order. After that, call the restaurant directly.</p>
+              </details>
+            ))}
+          </Card>
+          <Card title="Contact us">
+            <div className="flex flex-col gap-2">
+              {t.phone && <a href={`tel:${t.phone}`} className="btn btn-block"><Icon name="call" size={17} /><span>Call {t.phone}</span></a>}
+              <Go as="button" to="contact-us" className="btn btn-block"><Icon name="msg" size={17} /><span>Send us a message</span></Go>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </Page>
+  );
+}

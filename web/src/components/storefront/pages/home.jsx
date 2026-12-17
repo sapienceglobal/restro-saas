@@ -1,11 +1,13 @@
 "use client";
 
-import { useRef } from "react";
-import { Av, Icon, Search, Sel, Stars } from "@/components/ui";
-import { Qty, useToast } from "@/components/ui/interactive";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Av, Icon, Stars } from "@/components/ui";
+import { useToast } from "@/components/ui/interactive";
 import Go from "../Go";
 import { $, AddBtn, P, Scr, Spice, VegDot } from "../kit";
 import { DishCardGo, LiveFavBtn } from "../LiveCartControls";
+import { useOptionalStorefrontCart } from "../StorefrontCartContext";
 
 const brandName = (t) => { const w = t.name.split(" "); return <>{w[0]} <em>{w.slice(1).join(" ")}</em></>; };
 const em = (txt) => { const w = txt.split(" "); return <>{w.slice(0, -1).join(" ")} <em>{w[w.length - 1]}</em></>; };
@@ -31,7 +33,7 @@ function Dish({ t, m, i }) {
         <div className="flex items-center gap-1.5 text-xs2 mut"><Spice n={m.spice || 1} /> {SPICE[(m.spice || 1) - 1]}</div>
         <div className="ft">
           <span className="pr">{$(m.p)}</span>
-          <AddBtn q={t._live?.isLive ? 0 : i === 2 ? 1 : 0} item={m} />
+          <AddBtn item={m} />
         </div>
       </div>
     </DishCardGo>
@@ -118,7 +120,7 @@ export function Homepage({ t }) {
             </button>
             <div className="trk" ref={catTrackRef}>
               {t.cats.map(([n, k], i) => (
-                <Go as="div" to="category-listing" className="ci" key={n + i}>
+                <Go as="div" to={`category-listing?cat=${encodeURIComponent(n)}`} className="ci" key={n + i}>
                   <P t={t} k={k} />
                   <b>{n}</b>
                 </Go>
@@ -226,10 +228,51 @@ export function Homepage({ t }) {
   );
 }
 
-export function OrderOnline({ t }) {
-  const items = [...t.menu, ...t.menu.slice(0, 1)];
-  const lines = [[t.menu[0], 2], [t.menu[1], 1], [t.menu[5], 1]];
-  const sub = lines.reduce((a, [m, q]) => a + m.p * q, 0);
+function OrderOnlineInner({ t }) {
+  const sp = useSearchParams();
+  const cart = useOptionalStorefrontCart();
+  const catParam = sp.get("cat") || "";
+  const allItems = t.menu || [];
+
+  const [selectedCat, setSelectedCat] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("popular");
+  const [viewMode, setViewMode] = useState("grid");
+  const [localOrderType, setLocalOrderType] = useState("delivery");
+
+  useEffect(() => {
+    if (catParam && (t.cats || []).some(([c]) => c === catParam)) {
+      setSelectedCat(catParam);
+    }
+  }, [catParam, t.cats]);
+
+  const orderType = cart?.orderType || localOrderType;
+  const switchOrderType = (nextType) => {
+    setLocalOrderType(nextType);
+    cart?.setOrderType?.(nextType);
+  };
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = allItems.filter((m) => {
+      if (selectedCat !== "ALL" && m.cat !== selectedCat) return false;
+      if (q) {
+        const hay = `${m.n || ""} ${m.d || ""} ${m.cat || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    if (sortBy === "price-asc") list = [...list].sort((a, b) => Number(a.p) - Number(b.p));
+    if (sortBy === "price-desc") list = [...list].sort((a, b) => Number(b.p) - Number(a.p));
+    return list;
+  }, [allItems, selectedCat, search, sortBy]);
+
+  const cartItems = cart?.items || [];
+  const cartCount = cart ? cart.totalCount : 0;
+  const sub = cart ? cart.subtotal : 0;
+  const delFee = cartItems.length > 0 && orderType === "delivery" ? Number(t?._live?.deliveryFee ?? 3.99) : 0;
+  const tot = +(sub + delFee).toFixed(2);
+
   return (
     <>
       <section className="oo-hero">
@@ -240,8 +283,22 @@ export function OrderOnline({ t }) {
             <h1>Order online</h1>
             <p style={{ color: "var(--t-ink2)" }}>Enjoy your {t.cuisine.toLowerCase()} favourites delivered hot &amp; fresh, or ready for pickup.</p>
             <div className="oo-svc">
-              <div className="o on"><Icon name="truck" size={24} /><div><b>Delivery</b><small>Set address</small></div></div>
-              <div className="o"><Icon name="bag" size={24} /><div><b>Pickup</b><small>20 mins</small></div></div>
+              <button
+                type="button"
+                className={`o ${orderType === "delivery" ? "on" : ""}`}
+                style={{ textAlign: "left" }}
+                onClick={() => switchOrderType("delivery")}
+              >
+                <Icon name="truck" size={24} /><div><b>Delivery</b><small>Set address</small></div>
+              </button>
+              <button
+                type="button"
+                className={`o ${orderType === "pickup" ? "on" : ""}`}
+                style={{ textAlign: "left" }}
+                onClick={() => switchOrderType("pickup")}
+              >
+                <Icon name="bag" size={24} /><div><b>Pickup</b><small>20 mins</small></div>
+              </button>
             </div>
             <Go to="delivery-address" className="flex items-center gap-1.5 text-sm2 font-b mt-1" style={{ color: "var(--t-pri)", letterSpacing: ".06em", textTransform: "uppercase" }}><Icon name="pin" size={15} />Enter address for ETA</Go>
           </div>
@@ -250,70 +307,173 @@ export function OrderOnline({ t }) {
       <div className="sf-in">
         <div className="oo-bar">
           <div className="flex items-center gap-1.5 text-sm2 mut"><Icon name="home" size={15} /> Home <Icon name="chevR" size={12} /> <b style={{ color: "var(--t-ink)" }}>Order online</b></div>
-          <div className="ml-auto w-[340px] max-w-full"><Search placeholder="Search dishes…" /></div>
+          <div className="ml-auto w-[340px] max-w-full">
+            <div className="inp-ic">
+              <Icon name="search" size={17} />
+              <input
+                className="inp"
+                type="search"
+                aria-label="Search dishes"
+                placeholder="Search dishes…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
         </div>
         <div className="oo-cols">
           <aside className="oo-cat">
             <div className="oo-box">
               <div className="hd"><Icon name="grid" size={16} />Categories<span className="cnt2">{t.cats.length}</span></div>
-              <div className="oo-cl">
-                <a className="on"><P t={t} k="hero" />All items<span className="n">{items.length}</span></a>
-                {t.cats.map(([n, k]) => <Go key={n} to="category-listing"><P t={t} k={k} />{n}<span className="n">{t.menu.filter((m) => m.cat === n).length || 1}</span></Go>)}
+              <div className="oo-cl" role="navigation" aria-label="Filter categories">
+                <a
+                  role="button"
+                  tabIndex={0}
+                  className={selectedCat === "ALL" ? "on" : ""}
+                  aria-current={selectedCat === "ALL" ? "true" : undefined}
+                  onClick={() => setSelectedCat("ALL")}
+                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSelectedCat("ALL"))}
+                >
+                  <P t={t} k="hero" />All items<span className="n">{allItems.length}</span>
+                </a>
+                {t.cats.map(([n, k]) => {
+                  const cnt = allItems.filter((m) => m.cat === n).length;
+                  const on = selectedCat === n;
+                  return (
+                    <a
+                      role="button"
+                      tabIndex={0}
+                      key={n}
+                      className={on ? "on" : ""}
+                      aria-current={on ? "true" : undefined}
+                      onClick={() => setSelectedCat(n)}
+                      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSelectedCat(n))}
+                    >
+                      <P t={t} k={k} />{n}<span className="n">{cnt}</span>
+                    </a>
+                  );
+                })}
               </div>
             </div>
           </aside>
           <div>
             <div className="oo-ah">
               <span className="ic3"><Icon name="utensils" size={22} /></span>
-              <div><h2>All items</h2><div className="text-xs2 mut">{items.length} items total</div></div>
+              <div>
+                <h2>{selectedCat === "ALL" ? "All items" : selectedCat}</h2>
+                <div className="text-xs2 mut">{filteredItems.length} {filteredItems.length === 1 ? "item" : "items"} total</div>
+              </div>
               <div className="ml-auto flex items-center gap-2">
-                <div className="w-[180px]"><Sel options={["Sort by: Popular", "Price: low to high", "Price: high to low"]} /></div>
-                <button type="button" className="btn icon primary" aria-label="Grid view"><Icon name="grid" size={17} /></button>
-                <button type="button" className="btn icon" aria-label="List view"><Icon name="list" size={17} /></button>
+                <div className="w-[180px]">
+                  <select className="sel" aria-label="Sort dishes" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                    <option value="popular">Sort by: Popular</option>
+                    <option value="price-asc">Price: low to high</option>
+                    <option value="price-desc">Price: high to low</option>
+                  </select>
+                </div>
+                <button type="button" className={`btn icon ${viewMode === "grid" ? "primary" : ""}`} aria-label="Grid view" aria-pressed={viewMode === "grid"} onClick={() => setViewMode("grid")}><Icon name="grid" size={17} /></button>
+                <button type="button" className={`btn icon ${viewMode === "list" ? "primary" : ""}`} aria-label="List view" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}><Icon name="list" size={17} /></button>
               </div>
             </div>
-            <div className="oo-grid">
-              {items.map((m, i) => (
-                <DishCardGo item={m} className="oo-it" key={(m._id || m.n) + i}>
-                  <div className="pimg">
-                    <P t={t} k={m.img} style={{ position: "absolute", inset: 0, height: "100%" }} />
-                    <LiveFavBtn item={m} className="favb absolute right-2.5 top-2.5 w-8 h-8 rounded-full border-0 grid place-items-center text-[#333]" style={{ background: "rgba(255,255,255,.92)" }} iconSize={15} />
-                  </div>
-                  <div className="bd">
-                    <div className="flex items-center gap-1.5"><VegDot veg={m.veg} /><div className="nm">{m.n}</div></div>
-                    <div className="ds">{m.d}</div>
-                    <div className="flex items-center gap-1.5 text-xs2 mut"><Spice n={m.spice || 1} />({SPICE[(m.spice || 1) - 1]})</div>
-                    <div className="ft">
-                      <span className="pr">{$(m.p)}</span>
-                      {t._live?.isLive ? <AddBtn item={m} /> : i === 1 ? <AddBtn q={1} /> : <div className="oo-add"><Go as="button" to="modifier-selection">ADD</Go><small>customisable</small></div>}
+            {filteredItems.length === 0 ? (
+              <div className="card">
+                <div className="card-b text-center py-10">
+                  <b>No dishes found</b>
+                  <p className="text-sm2 mut mt-1">Try a different category or clear your search term.</p>
+                  <button
+                    type="button"
+                    className="btn sm primary mt-3"
+                    onClick={() => { setSelectedCat("ALL"); setSearch(""); }}
+                  >
+                    Show all items
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className={`oo-grid ${viewMode === "list" ? "is-list" : ""}`}>
+                {filteredItems.map((m, i) => (
+                  <DishCardGo item={m} className="oo-it" key={(m._id || m.n) + i}>
+                    <div className="pimg">
+                      <P t={t} k={m.img} style={{ position: "absolute", inset: 0, height: "100%" }} />
+                      <LiveFavBtn item={m} className="favb absolute right-2.5 top-2.5 w-8 h-8 rounded-full border-0 grid place-items-center text-[#333]" style={{ background: "rgba(255,255,255,.92)" }} iconSize={15} />
                     </div>
-                  </div>
-                </DishCardGo>
-              ))}
-            </div>
+                    <div className="bd">
+                      <div className="flex items-center gap-1.5"><VegDot veg={m.veg} /><div className="nm">{m.n}</div></div>
+                      <div className="ds">{m.d}</div>
+                      <div className="flex items-center gap-1.5 text-xs2 mut"><Spice n={m.spice || 1} />({SPICE[(m.spice || 1) - 1]})</div>
+                      <div className="ft">
+                        <span className="pr">{$(m.p)}</span>
+                        <div className="flex flex-col items-end gap-0.5">
+                          <AddBtn item={m} />
+                          <Go
+                            to={`modifier-selection?item=${encodeURIComponent(m.n)}`}
+                            onClick={(e) => { e.stopPropagation(); cart?.setSelectedDish?.(m); }}
+                            className="text-[11px] mut hover:underline"
+                          >
+                            customisable
+                          </Go>
+                        </div>
+                      </div>
+                    </div>
+                  </DishCardGo>
+                ))}
+              </div>
+            )}
           </div>
           <aside className="oo-cart">
             <div className="oo-box">
-              <div className="hd"><Icon name="bag" size={16} />My order<span className="cnt2">{lines.length} items</span></div>
+              <div className="hd"><Icon name="bag" size={16} />My order<span className="cnt2">{cartCount} {cartCount === 1 ? "item" : "items"}</span></div>
               <div className="p-4">
-                <div className="svc-sw mb-3"><button type="button" className="on"><Icon name="truck" size={15} />Delivery</button><button type="button"><Icon name="bag" size={15} />Pickup</button></div>
-                {lines.map(([m, q]) => (
-                  <div className="lrow" key={m.n}>
-                    <P t={t} k={m.img} />
-                    <div className="flex-1 min-w-0"><div className="text-sm2 font-b trunc">{m.n}</div><div className="text-xs2 mut">{$(m.p)}</div></div>
-                    <Qty n={q} />
+                <div className="svc-sw mb-3">
+                  <button type="button" className={orderType === "delivery" ? "on" : ""} onClick={() => switchOrderType("delivery")}><Icon name="truck" size={15} />Delivery</button>
+                  <button type="button" className={orderType === "pickup" ? "on" : ""} onClick={() => switchOrderType("pickup")}><Icon name="bag" size={15} />Pickup</button>
+                </div>
+                {cartItems.length === 0 ? (
+                  <div className="py-6 text-center">
+                    <div className="text-sm2 font-b">Your cart is empty</div>
+                    <div className="text-xs2 mut mt-1">Click + Add on any dish to build your order.</div>
                   </div>
-                ))}
+                ) : (
+                  cartItems.map((m) => {
+                    const key = m.lineKey || m._id || m.n;
+                    return (
+                      <div className="lrow" key={key}>
+                        <P t={t} k={m.img} />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm2 font-b trunc">{m.n}</div>
+                          <div className="text-xs2 mut">{$(m.p)}</div>
+                        </div>
+                        <div className="qty">
+                          <button type="button" aria-label="Decrease" onClick={() => cart?.updateQty?.(key, -1)}><Icon name="minus" size={15} /></button>
+                          <span>{m.qty}</span>
+                          <button type="button" aria-label="Increase" onClick={() => cart?.updateQty?.(key, 1)}><Icon name="plus" size={15} /></button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
                 <div className="dvd" />
                 <div className="sumrow"><span className="mut">Subtotal</span><b>{$(sub)}</b></div>
-                <div className="sumrow"><span className="mut">Delivery</span><span>{$(3.99)}</span></div>
-                <div className="sumrow tot"><span>Total</span><span>{$(sub + 3.99)}</span></div>
-                <Go to="cart" className="ll-btn p w-full justify-center mt-3">Checkout <Icon name="arrowR" size={16} /></Go>
+                {orderType === "delivery" && (
+                  <div className="sumrow"><span className="mut">Delivery</span><span>{$(delFee)}</span></div>
+                )}
+                <div className="sumrow tot"><span>Total</span><span>{$(tot)}</span></div>
+                <Go to="cart" className="ll-btn p w-full justify-center mt-3">
+                  {cartItems.length > 0 ? "Checkout" : "View cart"} <Icon name="arrowR" size={16} />
+                </Go>
               </div>
             </div>
           </aside>
         </div>
       </div>
     </>
+  );
+}
+
+export function OrderOnline({ t }) {
+  return (
+    <Suspense fallback={<div className="sf-in py-12">Loading menu…</div>}>
+      <OrderOnlineInner t={t} />
+    </Suspense>
   );
 }

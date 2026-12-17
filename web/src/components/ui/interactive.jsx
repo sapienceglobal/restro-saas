@@ -6,43 +6,120 @@ import Icon from "./Icon";
 
 const cx = (...a) => a.filter(Boolean).join(" ");
 
-export function Seg({ options, active = 0, className = "", full = false }) {
+export function Seg({ options, active = 0, value, onChange, className = "", full = false }) {
   const [on, setOn] = useState(active);
+  const resolved = value !== undefined
+    ? (typeof value === "number" ? value : Math.max(0, options.indexOf(value)))
+    : on;
   return (
     <div className={cx("seg", full && "seg-block", className)} role="tablist">
       {options.map((o, i) => (
-        <button type="button" key={o} role="tab" aria-selected={i === on} className={i === on ? "on" : ""} onClick={() => setOn(i)}>{o}</button>
+        <button
+          type="button"
+          key={o}
+          role="tab"
+          aria-selected={i === resolved}
+          className={i === resolved ? "on" : ""}
+          onClick={() => {
+            setOn(i);
+            onChange?.(i, o);
+          }}
+        >
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Interactive horizontal tablist. */
+export function InteractiveTabs({ options, active = 0, value, onChange, className = "" }) {
+  const [on, setOn] = useState(active);
+  const resolved = value !== undefined
+    ? (typeof value === "number" ? value : Math.max(0, options.indexOf(value)))
+    : on;
+  return (
+    <div className={cx("tabs", className)} role="tablist">
+      {options.map((o, i) => (
+        <button
+          type="button"
+          key={o}
+          role="tab"
+          aria-selected={i === resolved}
+          className={i === resolved ? "on" : ""}
+          onClick={() => {
+            setOn(i);
+            onChange?.(i, o);
+          }}
+        >
+          {o}
+        </button>
       ))}
     </div>
   );
 }
 
 /** Chips: single-select by default, multi-select with `multi`. `active` is an index or array of indexes. */
-export function Chips({ options, active = 0, multi = false, className = "" }) {
-  const [on, setOn] = useState(() => new Set(Array.isArray(active) ? active : [active]));
-  const toggle = (i) =>
-    setOn((prev) => {
-      if (!multi) return new Set([i]);
-      const n = new Set(prev);
-      n.has(i) ? n.delete(i) : n.add(i);
-      return n;
-    });
+export function Chips({ options, active = 0, value, onChange, multi = false, className = "" }) {
+  const [on, setOn] = useState(() => new Set(Array.isArray(active) ? active : active >= 0 ? [active] : []));
+  const resolved = value !== undefined
+    ? new Set(Array.isArray(value) ? value : value instanceof Set ? [...value] : [value])
+    : on;
+  const toggle = (i) => {
+    const prev = resolved;
+    let next;
+    if (!multi) {
+      next = new Set([i]);
+    } else {
+      next = new Set(prev);
+      next.has(i) ? next.delete(i) : next.add(i);
+    }
+    setOn(next);
+    onChange?.([...next]);
+  };
   return (
     <div className={cx("chips", className)}>
       {options.map((o, i) => (
-        <button type="button" key={o} className={cx("chip", on.has(i) && "on")} aria-pressed={on.has(i)} onClick={() => toggle(i)}>{o}</button>
+        <button
+          type="button"
+          key={o}
+          className={cx("chip", resolved.has(i) && "on")}
+          aria-pressed={resolved.has(i)}
+          onClick={() => toggle(i)}
+        >
+          {o}
+        </button>
       ))}
     </div>
   );
 }
 
 /** Option cards (single select). Each child becomes one selectable card. */
-export function Opts({ active = 0, className = "", optClass = "", optStyle, children }) {
+export function Opts({ active = 0, value, onChange, className = "", optClass = "", optStyle, children }) {
   const [on, setOn] = useState(active);
+  const resolved = value !== undefined ? value : on;
   return (
     <div className={cx("opts", className)}>
       {Children.toArray(children).map((child, i) => (
-        <div key={i} role="button" tabIndex={0} aria-pressed={i === on} className={cx("opt", optClass, i === on && "on")} style={optStyle} onClick={() => setOn(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOn(i)}>
+        <div
+          key={i}
+          role="button"
+          tabIndex={0}
+          aria-pressed={i === resolved}
+          className={cx("opt", optClass, i === resolved && "on")}
+          style={optStyle}
+          onClick={() => {
+            setOn(i);
+            onChange?.(i);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setOn(i);
+              onChange?.(i);
+            }
+          }}
+        >
           {child}
         </div>
       ))}
@@ -50,13 +127,23 @@ export function Opts({ active = 0, className = "", optClass = "", optStyle, chil
   );
 }
 
-export function Qty({ n = 1, className = "" }) {
+export function Qty({ n = 1, value, min = 0, onChange, className = "" }) {
   const [q, setQ] = useState(n);
+  const resolved = value !== undefined ? value : q;
+  const setVal = (nextVal) => {
+    const clamped = Math.max(min, nextVal);
+    setQ(clamped);
+    onChange?.(clamped);
+  };
   return (
     <div className={cx("qty", className)}>
-      <button type="button" aria-label="Decrease" onClick={() => setQ((v) => Math.max(0, v - 1))}><Icon name="minus" size={15} /></button>
-      <span>{q}</span>
-      <button type="button" aria-label="Increase" onClick={() => setQ((v) => v + 1)}><Icon name="plus" size={15} /></button>
+      <button type="button" aria-label="Decrease" onClick={(e) => { e.stopPropagation(); setVal(resolved - 1); }}>
+        <Icon name="minus" size={15} />
+      </button>
+      <span>{resolved}</span>
+      <button type="button" aria-label="Increase" onClick={(e) => { e.stopPropagation(); setVal(resolved + 1); }}>
+        <Icon name="plus" size={15} />
+      </button>
     </div>
   );
 }

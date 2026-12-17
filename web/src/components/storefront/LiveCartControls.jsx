@@ -23,16 +23,17 @@ export function LiveAddBtn({ q = 0, item = null }) {
   }
 
   const key = item._id || item.n;
-  const inCart = cart.items.find((x) => (x._id || x.n) === key);
+  const inCart = cart.items.find((x) => (x.lineKey || x._id || x.n) === key);
+  const cartKey = inCart?.lineKey || key;
 
   if (inCart) {
     return (
       <span className="stp" onClick={(e) => e.stopPropagation()}>
-        <button type="button" aria-label="Remove" onClick={(e) => { e.preventDefault(); e.stopPropagation(); cart.updateQty(key, -1); }}>
+        <button type="button" aria-label="Remove" onClick={(e) => { e.preventDefault(); e.stopPropagation(); cart.updateQty(cartKey, -1); }}>
           <Icon name="minus" size={15} />
         </button>
         <span>{inCart.qty}</span>
-        <button type="button" aria-label="Add" onClick={(e) => { e.preventDefault(); e.stopPropagation(); cart.updateQty(key, 1); }}>
+        <button type="button" aria-label="Add" onClick={(e) => { e.preventDefault(); e.stopPropagation(); cart.updateQty(cartKey, 1); }}>
           <Icon name="plus" size={15} />
         </button>
       </span>
@@ -78,10 +79,11 @@ export function LiveFavBtn({ item, className = "favb", style, iconSize = 16 }) {
 
 export function DishCardGo({ item, className = "", style, children }) {
   const cart = useOptionalStorefrontCart();
+  const target = item?.n ? `item-details?item=${encodeURIComponent(item.n)}` : "item-details";
   return (
     <Go
       as="div"
-      to="item-details"
+      to={target}
       className={className}
       style={style}
       onClick={() => {

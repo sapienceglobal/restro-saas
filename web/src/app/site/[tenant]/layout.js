@@ -5,7 +5,7 @@ export const metadata = { title: "Restaurant Storefront" };
 export default function LiveSiteLayout({ children }) {
   return (
     <ToastProvider>
-      <div className="vp">{children}</div>
+      <div className="vp-page">{children}</div>
     </ToastProvider>
   );
 }

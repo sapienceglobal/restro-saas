@@ -148,3 +148,34 @@
   .auth-pane-wrap { padding: 24px 16px 40px; }
   .auth-card { padding: 22px; border-radius: 18px; }
 }
+
+/* Storefront hero click-through safety & Order Online list-view toggle */
+.ll-hero .bg,
+.ll-curve {
+  pointer-events: none;
+}
+.ll-hero .cnt {
+  position: relative;
+  z-index: 2;
+}
+.oo-grid.is-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.oo-grid.is-list .oo-it {
+  flex-direction: row;
+  align-items: stretch;
+}
+.oo-grid.is-list .oo-it .pimg {
+  width: 180px;
+  aspect-ratio: auto;
+  flex: none;
+}
+@container app (max-width: 767px) {
+  .oo-grid.is-list .oo-it {
+    flex-direction: column;
+  }
+  .oo-grid.is-list .oo-it .pimg {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+  }
+}

@@ -7,6 +7,24 @@ import { LiveAuthPill, LiveCartPillCount } from "./LiveCartControls";
 const LINKS = [["Home", "homepage"], ["Order online", "menu-landing"], ["Menu", "category-listing"], ["Book a table", "book-a-table"], ["Catering", "catering"], ["About us", "about-us"], ["Contact us", "contact-us"]];
 const BAR = [["home", "Home", "homepage"], ["book", "Menu", "category-listing"], ["bag", "Order", "menu-landing"], ["cal", "Reserve", "book-a-table"]];
 
+const NAV_PARENT = {
+  "menu-landing": "menu-landing",
+  "delivery-address": "menu-landing",
+  "location-selection": "menu-landing",
+  "category-listing": "category-listing",
+  "item-details": "category-listing",
+  "modifier-selection": "category-listing",
+  "combo-builder": "category-listing",
+  "search-results": "category-listing",
+  "book-a-table": "book-a-table",
+  "reservation-confirmed": "book-a-table",
+  "catering": "catering",
+  "quote-requested": "catering",
+  "contact-us": "contact-us",
+  "about-us": "about-us",
+  "homepage": "homepage",
+};
+
 const Logo = ({ t }) => (
   <>
     <span className="mk2">{t.name?.[0] || "R"}</span>
@@ -15,6 +33,7 @@ const Logo = ({ t }) => (
 );
 
 export default function Frame({ t, page, children }) {
+  const activeNav = NAV_PARENT[page] || page;
   const mail = t.email || t._live?.email || `hello@${t.name.toLowerCase().replace(/[^a-z0-9]+/g, "") || "restaurant"}.com`;
   const phoneDigits = String(t._live?.whatsapp || t.phone || "").replace(/\D/g, "");
   const waHref = phoneDigits.length >= 7 ? `https://wa.me/${phoneDigits}` : null;
@@ -27,7 +46,7 @@ export default function Frame({ t, page, children }) {
           <div className="sf-in in">
             <Go to="homepage" className="ll-logo"><Logo t={t} /></Go>
             <nav className="ll-nav">
-              {LINKS.map(([a, g]) => <Go key={g} to={g} className={page === g ? "on" : ""}>{a}</Go>)}
+              {LINKS.map(([a, g]) => <Go key={g} to={g} className={activeNav === g ? "on" : ""}>{a}</Go>)}
             </nav>
             <div className="ll-act">
               <Go as="button" to="search-results" className="ll-circ ll-hide-m" aria-label="Search"><Icon name="search" size={17} /></Go>
@@ -97,7 +116,7 @@ export default function Frame({ t, page, children }) {
           </Go>
         )}
         <nav className="ll-bar">
-          {BAR.map(([i, l, g]) => <Go key={g} to={g} className={page === g ? "on" : ""}><Icon name={i} size={22} />{l}</Go>)}
+          {BAR.map(([i, l, g]) => <Go key={g} to={g} className={activeNav === g ? "on" : ""}><Icon name={i} size={22} />{l}</Go>)}
         </nav>
       </div>
     </div>

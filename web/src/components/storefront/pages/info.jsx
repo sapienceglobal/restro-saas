@@ -1,8 +1,9 @@
 /* Contact us and About us. */
 import { Av, Ck, Field, Icon, Inp, MapSvg } from "@/components/ui";
 import { ToastForm } from "@/components/ui/interactive";
+import { money as $, num } from "@/lib/themes";
 import Go from "../Go";
-import { $, Crumbs, InfoHero, num, P, Scr } from "../kit";
+import { Crumbs, InfoHero, P, Scr } from "../kit";
 
 const FAQ = [
   ["Do you take reservations?", "Yes — book online up to 30 days ahead, or call us for parties of 8 or more."],

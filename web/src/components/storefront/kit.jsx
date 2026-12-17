@@ -1,9 +1,11 @@
+"use client";
 /* Storefront building blocks shared by the 36 restaurant-website pages. */
 import { Icon, Stars } from "@/components/ui";
 import { Qty } from "@/components/ui/interactive";
 import { money as $, num, timg } from "@/lib/themes";
 import Go from "./Go";
 import { DishCardGo, LiveAddBtn, LiveFavBtn } from "./LiveCartControls";
+import { useOptionalStorefrontCart } from "./StorefrontCartContext";
 
 const cx = (...a) => a.filter(Boolean).join(" ");
 
@@ -45,7 +47,7 @@ export function MenuCard({ t, m, i = 0, force }) {
           <div className="flex items-start justify-between gap-2"><div className="nm">{m.n}</div>{m.tag && <span className="badge pri nd">{m.tag}</span>}</div>
           {meta}
           <div className="ds">{m.d}</div>
-          <div className="ft"><span className="pr">{$(m.p)}</span><AddBtn q={t._live?.isLive ? 0 : i === 1 ? 1 : 0} item={m} /></div>
+          <div className="ft"><span className="pr">{$(m.p)}</span><AddBtn item={m} /></div>
         </div>
       </DishCardGo>
     );
@@ -62,7 +64,7 @@ export function MenuCard({ t, m, i = 0, force }) {
       {m.tag && <span className="tagx">{m.tag}</span>}
       <LiveFavBtn item={m} />
       <P t={t} k={m.img} />
-      <div className="bd">{meta}<div className="nm">{m.n}</div><div className="ds">{m.d}</div><div className="ft"><span className="pr">{$(m.p)}</span><AddBtn q={t._live?.isLive ? 0 : i === 2 ? 1 : 0} item={m} /></div></div>
+      <div className="bd">{meta}<div className="nm">{m.n}</div><div className="ds">{m.d}</div><div className="ft"><span className="pr">{$(m.p)}</span><AddBtn item={m} /></div></div>
     </DishCardGo>
   );
 }
@@ -86,39 +88,161 @@ export function MenuBlock({ t, items, cols = "" }) {
   return <div className={cx("mgrid", cols)}>{items.map((m, i) => <MenuCard key={m.n + i} t={t} m={m} i={i} />)}</div>;
 }
 
-/** Category rail in the theme's style (round, tile, pill). */
-export function Cats({ t, active = -1 }) {
+/** Category rail in the theme's style (round, tile, pill). Supports in-page selection (`onSelect`) or deep-linking (`category-listing?cat=...`). */
+export function Cats({ t, active = -1, selectedCat, onSelect, showAll = false }) {
   const list = t.cats.map(([n, k], i) => ({ n, k, i }));
-  if (t.cat === "tile")
-    return <div className="cat-tile">{list.slice(0, 6).map((c) => <Go as="div" to="category-listing" className="ci hov" key={c.n}><P t={t} k={c.k} /><b>{c.n}</b></Go>)}</div>;
-  if (t.cat === "pill")
-    return <div className="cat-pill">{list.map((c) => <Go as="div" to="category-listing" className={cx("ci", c.i === active && "on")} key={c.n}><P t={t} k={c.k} />{c.n}</Go>)}</div>;
-  return <div className="cat-round">{list.map((c) => <Go as="div" to="category-listing" className={cx("ci", c.i === active && "on")} key={c.n}><P t={t} k={c.k} /><b>{c.n}</b></Go>)}</div>;
+  const isSelected = (name, idx) =>
+    selectedCat !== undefined ? selectedCat === name : idx === active;
+
+  const renderItem = (name, imgKey, idx, asTilePill) => {
+    const on = isSelected(name, idx);
+    const content = asTilePill === "pill"
+      ? <><P t={t} k={imgKey} />{name}</>
+      : <><P t={t} k={imgKey} /><b>{name}</b></>;
+
+    if (onSelect) {
+      return (
+        <button
+          type="button"
+          key={name}
+          aria-pressed={on}
+          className={cx("ci", asTilePill === "tile" && "hov", on && "on")}
+          style={{ background: asTilePill === "pill" ? undefined : "transparent", border: asTilePill === "pill" ? undefined : 0, textAlign: "center", fontFamily: "inherit", color: "inherit" }}
+          onClick={() => onSelect(name === "ALL" ? "ALL" : (on && !showAll ? "ALL" : name))}
+        >
+          {content}
+        </button>
+      );
+    }
+    return (
+      <Go as="div" to={`category-listing?cat=${encodeURIComponent(name)}`} className={cx("ci", asTilePill === "tile" && "hov", on && "on")} key={name}>
+        {content}
+      </Go>
+    );
+  };
+
+  if (t.cat === "tile") {
+    return (
+      <div className="cat-tile">
+        {showAll && onSelect && (
+          <button
+            type="button"
+            aria-pressed={selectedCat === "ALL"}
+            className={cx("ci hov", selectedCat === "ALL" && "on")}
+            style={{ background: "transparent", border: 0, textAlign: "center", fontFamily: "inherit", color: "inherit" }}
+            onClick={() => onSelect("ALL")}
+          >
+            <P t={t} k="hero" />
+            <b>All items</b>
+          </button>
+        )}
+        {list.slice(0, showAll ? 6 : 6).map((c) => renderItem(c.n, c.k, c.i, "tile"))}
+      </div>
+    );
+  }
+  if (t.cat === "pill") {
+    return (
+      <div className="cat-pill">
+        {showAll && onSelect && (
+          <button
+            type="button"
+            aria-pressed={selectedCat === "ALL"}
+            className={cx("ci", selectedCat === "ALL" && "on")}
+            onClick={() => onSelect("ALL")}
+          >
+            <P t={t} k="hero" />All
+          </button>
+        )}
+        {list.map((c) => renderItem(c.n, c.k, c.i, "pill"))}
+      </div>
+    );
+  }
+  return (
+    <div className="cat-round">
+      {showAll && onSelect && (
+        <button
+          type="button"
+          aria-pressed={selectedCat === "ALL"}
+          className={cx("ci", selectedCat === "ALL" && "on")}
+          style={{ background: "transparent", border: 0, textAlign: "center", fontFamily: "inherit", color: "inherit" }}
+          onClick={() => onSelect("ALL")}
+        >
+          <P t={t} k="hero" />
+          <b>All</b>
+        </button>
+      )}
+      {list.map((c) => renderItem(c.n, c.k, c.i, "round"))}
+    </div>
+  );
 }
 
-/* ---------- Cart maths (sample basket) ---------- */
+/* ---------- Cart maths (real cart context when available) ---------- */
 export const lines = (t) => [[t.menu[0], 2], [t.menu[1], 1], [t.menu[5], 1]];
 export const subtotal = (t) => lines(t).reduce((a, [m, q]) => a + m.p * q, 0);
 export const total = (t) => { const s = subtotal(t); return s + 3.99 + s * 0.08875 - s * 0.1; };
 
-/** Order summary side card. */
-export function Summary({ t, sw, edit, tip, cta }) {
-  const s = subtotal(t), del = 3.99, tax = +(s * 0.08875).toFixed(2), disc = -+(s * 0.1).toFixed(2), tp = tip ? +(s * 0.15).toFixed(2) : 0, tot = s + del + tax + disc + tp;
-  const rows = [["Subtotal", s], ["Delivery fee", del], ["Tax", tax], ...(tip ? [["Tip (15%)", tp]] : []), [`Promo ${t.promo.code}`, disc]];
+/** Order summary side card. Uses live StorefrontCartContext when mounted. */
+export function Summary({ t, sw, edit, tip, tipPct = 15, promoDiscount = null, cta }) {
+  const cart = useOptionalStorefrontCart();
+  const mode = cart?.orderType || "delivery";
+  const cartLines = cart ? cart.items.map((x) => [x, x.qty]) : [];
+  const s = cart ? cart.subtotal : 0;
+  const del = cartLines.length > 0 && mode === "delivery" ? Number(t?._live?.deliveryFee ?? 3.99) : 0;
+  const disc = promoDiscount != null ? -Math.min(s, Math.abs(Number(promoDiscount))) : 0;
+  const taxRate = Number(t?._live?.taxRate ?? 8.875);
+  const tax = +(Math.max(0, s + disc) * (taxRate < 1 ? taxRate : taxRate / 100)).toFixed(2);
+  const tp = tip && s > 0 ? +(s * (tipPct / 100)).toFixed(2) : 0;
+  const tot = Math.max(0, +(s + del + tax + disc + tp).toFixed(2));
+  const rows = [
+    ["Subtotal", s],
+    ...(mode === "delivery" ? [["Delivery fee", del]] : []),
+    ["Tax", tax],
+    ...(tip ? [[`Tip (${tipPct}%)`, tp]] : []),
+    ...(disc < 0 ? [[`Promo ${t.promo?.code || ""}`.trim(), disc]] : []),
+  ];
+
   return (
     <div className="card sf-side">
       <div className="card-h"><h3>Your order</h3><span className="text-sm2 mut">{t.name}</span></div>
       <div className="card-b">
-        {sw && <div className="svc-sw mb-4"><button type="button" className="on"><Icon name="truck" size={16} />Delivery</button><button type="button"><Icon name="bag" size={16} />Pickup</button></div>}
-        {lines(t).map(([m, q]) => (
-          <div className="lrow" key={m.n}>
-            <P t={t} k={m.img} />
-            <div className="flex-1 min-w-0"><div className="text-sm2 font-b trunc">{m.n}</div><div className="text-xs2 mut">{$(m.p)} each</div></div>
-            {edit ? <Qty n={q} /> : <b className="text-sm2">×{q}</b>}
+        {sw && (
+          <div className="svc-sw mb-4">
+            <button type="button" className={mode === "delivery" ? "on" : ""} onClick={() => cart?.setOrderType?.("delivery")}>
+              <Icon name="truck" size={16} />Delivery
+            </button>
+            <button type="button" className={mode === "pickup" ? "on" : ""} onClick={() => cart?.setOrderType?.("pickup")}>
+              <Icon name="bag" size={16} />Pickup
+            </button>
+          </div>
+        )}
+        {cartLines.length === 0 ? (
+          <div className="text-sm2 mut py-4 text-center">Your cart is empty — add dishes from the menu to see your total.</div>
+        ) : (
+          cartLines.map(([m, q]) => {
+            const key = m.lineKey || m._id || m.n;
+            return (
+              <div className="lrow" key={key}>
+                <P t={t} k={m.img} />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm2 font-b trunc">{m.n}</div>
+                  <div className="text-xs2 mut">{$(m.p)} each</div>
+                </div>
+                {edit ? (
+                  <Qty value={q} min={0} onChange={(nextQ) => cart?.updateQty?.(key, nextQ - q)} />
+                ) : (
+                  <b className="text-sm2">×{q}</b>
+                )}
+              </div>
+            );
+          })
+        )}
+        <div className="dvd" />
+        {rows.map(([k, v]) => (
+          <div className="sumrow" key={k}>
+            <span className="mut">{k}</span>
+            <span className={cx("tnum", v < 0 && "ok-t")}>{$(v)}</span>
           </div>
         ))}
-        <div className="dvd" />
-        {rows.map(([k, v]) => <div className="sumrow" key={k}><span className="mut">{k}</span><span className={cx("tnum", v < 0 && "ok-t")}>{$(v)}</span></div>)}
         <div className="sumrow tot"><span>Total</span><span>{$(tot)}</span></div>
         {cta && <div className="mt-4">{cta}</div>}
         <div className="text-xs2 mut text-center mt-3"><Icon name="lock" size={12} /> Secure checkout · prices re-checked before payment</div>

@@ -11,12 +11,19 @@ function LiveMenuInner({ t, page }) {
   const sp = useSearchParams();
   const cart = useOptionalStorefrontCart();
   const tableParam = sp.get("table") || "";
+  const catParam = sp.get("cat") || "";
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [search, setSearch] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
   const [spicyOnly, setSpicyOnly] = useState(false);
   const [bestsellerOnly, setBestsellerOnly] = useState(false);
   const [sortBy, setSortBy] = useState("recommended");
+
+  useEffect(() => {
+    if (catParam && (t.cats || []).some(([c]) => c === catParam)) {
+      setSelectedCategory(catParam);
+    }
+  }, [catParam, t.cats]);
 
   useEffect(() => {
     if (tableParam && cart) {

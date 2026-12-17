@@ -1,8 +1,10 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import { useToast } from "@/components/ui/interactive";
 import { getCustomerSession, setCustomerSession } from "@/lib/api";
+import { DEFAULT_THEME, getTheme } from "@/lib/themes";
 
 const StorefrontCartContext = createContext(null);
 
@@ -26,6 +28,7 @@ export function StorefrontCartProvider({ tenantId, restaurantId, restaurantName,
   const [lastReservation, setLastReservation] = useState(null);
   const [lastCatering, setLastCatering] = useState(null);
   const [customer, setCustomerState] = useState(null);
+  const [pendingAuth, setPendingAuthState] = useState(null);
   const [selectedDish, setSelectedDish] = useState(null);
 
   useEffect(() => {
@@ -42,10 +45,20 @@ export function StorefrontCartProvider({ tenantId, restaurantId, restaurantName,
       if (savedRes) setLastReservation(JSON.parse(savedRes));
       const savedCat = window.localStorage.getItem(`${storageKey}_last_catering`);
       if (savedCat) setLastCatering(JSON.parse(savedCat));
+      const savedPending = window.sessionStorage.getItem(`${storageKey}_pending_auth`);
+      if (savedPending) setPendingAuthState(JSON.parse(savedPending));
       const cust = getCustomerSession(tenantId);
       if (cust) setCustomerState(cust);
     } catch {}
   }, [storageKey, tenantId]);
+
+  const setPendingAuth = (next) => {
+    setPendingAuthState(next);
+    try {
+      if (next) window.sessionStorage.setItem(`${storageKey}_pending_auth`, JSON.stringify(next));
+      else window.sessionStorage.removeItem(`${storageKey}_pending_auth`);
+    } catch {}
+  };
 
   const setTableNumber = (tbl) => {
     const clean = String(tbl || "").trim();
@@ -199,10 +212,28 @@ export function StorefrontCartProvider({ tenantId, restaurantId, restaurantName,
         customer,
         loginCustomer,
         logoutCustomer,
+        pendingAuth,
+        setPendingAuth,
       }}
     >
       {children}
     </StorefrontCartContext.Provider>
+  );
+}
+
+export function StorefrontThemeProvider({ children }) {
+  const params = useParams();
+  const themeId = String(params?.theme || DEFAULT_THEME);
+  const theme = getTheme(themeId);
+  return (
+    <StorefrontCartProvider
+      key={themeId}
+      tenantId={`preview_${themeId}`}
+      restaurantId={`preview_${themeId}`}
+      restaurantName={theme?.name || "Restaurant"}
+    >
+      {children}
+    </StorefrontCartProvider>
   );
 }
 
