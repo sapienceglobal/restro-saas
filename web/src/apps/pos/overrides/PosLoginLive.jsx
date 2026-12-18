@@ -232,7 +232,7 @@ export default function PosLoginLive() {
                 <div className="text-center">
                   <div className="b font-b lg text-[18px]">Unlock Register</div>
                   <div className="xs text-xs2 text-ink-3 mt-1">
-                    Enter 4-digit Employee PIN or open directly as <b>{session.user?.name || "Owner"}</b>
+                    Enter 4-digit Employee PIN (default <code>1234</code> for new stores) or open directly as <b>{session.user?.name || "Owner"}</b>
                   </div>
 
                   <div className="pin-dots mt-5">

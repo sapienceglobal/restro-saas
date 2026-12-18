@@ -211,12 +211,18 @@ export const updateRestaurant = asyncHandler(async (req, response) => {
     'timeFormat', 'language', 'enableTips', 'cancellationTime', 
     'taxType', 'taxRate', 'serviceCharge', 'packagingCharge', 'roundOff', 'logo',
     'loyaltySettings', 'referralSettings', 'notificationSettings', 'autoRefundEnabled',
-    'deliveryDispatchDelayMinutes'
+    'deliveryDispatchDelayMinutes', 'stripeAccountId'
   ];
 
   for (const key of allowed) {
     if (req.body[key] !== undefined) {
-      if (key === 'deliveryDispatchDelayMinutes') {
+      if (key === 'stripeAccountId') {
+        const rawAcct = req.body.stripeAccountId ? String(req.body.stripeAccountId).trim() : '';
+        if (rawAcct && !/^acct_[A-Za-z0-9]{8,40}$/.test(rawAcct)) {
+          throw new AppError('Invalid Stripe Connected Account ID (must start with acct_)', 400);
+        }
+        restaurant.stripeAccountId = rawAcct || null;
+      } else if (key === 'deliveryDispatchDelayMinutes') {
         const parsed = parseInt(req.body[key], 10);
         restaurant[key] = isNaN(parsed) ? 0 : Math.max(0, Math.min(180, parsed));
       } else if (

@@ -237,6 +237,24 @@ export const handleWebhook = async (rawBody, signature, secret, io = null) => {
 
     case 'checkout.session.completed': {
       const session = event.data.object;
+
+      // Handle Sapience SaaS platform subscription upgrades
+      if (session.metadata?.invoiceNumber && session.metadata?.tenantId && session.metadata?.plan) {
+        logger.info(`SaaS Subscription Checkout Completed: ${session.id} for tenant ${session.metadata.tenantId}`);
+        try {
+          const { activateTenantSubscription } = await import('../controllers/platformController.js');
+          await activateTenantSubscription({
+            tenantId: session.metadata.tenantId,
+            plan: session.metadata.plan,
+            invoiceNumber: session.metadata.invoiceNumber,
+            stripeSessionId: session.id
+          });
+        } catch (err) {
+          logger.error('Error activating SaaS subscription from webhook', err);
+        }
+        break;
+      }
+
       const orderId = session.metadata?.orderId;
       const dbName = session.metadata?.tenantDbName || process.env.FORCE_TENANT_DB_NAME || 'daas_poc_lassi_lounge';
 

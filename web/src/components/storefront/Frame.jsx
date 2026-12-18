@@ -1,4 +1,6 @@
-/* Restaurant website frame: header, footer, chat button and phone bottom bar. */
+"use client";
+/* Restaurant website frame: header, mobile/tablet drawer, footer, chat button and phone bottom bar. */
+import { useId, useRef, useState } from "react";
 import { Icon, MapSvg } from "@/components/ui";
 import { themeClass, themeVars } from "@/lib/themes";
 import Go from "./Go";
@@ -27,12 +29,33 @@ const NAV_PARENT = {
 
 const Logo = ({ t }) => (
   <>
-    <span className="mk2">{t.name?.[0] || "R"}</span>
+    <span className="mk2">
+      {t.logoUrl ? (
+        <img src={t.logoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" }} />
+      ) : (
+        t.name?.[0] || "R"
+      )}
+    </span>
     <span className="w"><b>{t.name}</b><small>{t.cuisine}</small></span>
   </>
 );
 
 export default function Frame({ t, page, children }) {
+  const drawerId = useId();
+  const drawerRef = useRef(null);
+  const sheetRef = useRef(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const openDrawer = () => {
+    setDrawerOpen(true);
+    drawerRef.current?.showModal?.();
+  };
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    if (drawerRef.current?.open) drawerRef.current.close();
+  };
+
   const activeNav = NAV_PARENT[page] || page;
   const mail = t.email || t._live?.email || `hello@${t.name.toLowerCase().replace(/[^a-z0-9]+/g, "") || "restaurant"}.com`;
   const phoneDigits = String(t._live?.whatsapp || t.phone || "").replace(/\D/g, "");
@@ -45,16 +68,91 @@ export default function Frame({ t, page, children }) {
         <header className="ll-head">
           <div className="sf-in in">
             <Go to="homepage" className="ll-logo"><Logo t={t} /></Go>
-            <nav className="ll-nav">
-              {LINKS.map(([a, g]) => <Go key={g} to={g} className={activeNav === g ? "on" : ""}>{a}</Go>)}
+            <nav className="ll-nav" aria-label="Primary">
+              {LINKS.map(([a, g]) => (
+                <Go
+                  key={g}
+                  to={g}
+                  className={activeNav === g ? "on" : ""}
+                  aria-current={activeNav === g ? "page" : undefined}
+                >
+                  {a}
+                </Go>
+              ))}
             </nav>
             <div className="ll-act">
               <Go as="button" to="search-results" className="ll-circ ll-hide-m" aria-label="Search"><Icon name="search" size={17} /></Go>
               <LiveAuthPill />
               <Go as="button" to="cart" className="ll-circ" aria-label="Cart"><Icon name="cart" size={18} /><LiveCartPillCount /></Go>
+              <button
+                type="button"
+                className="ll-circ ll-menu-btn"
+                aria-label="Open navigation menu"
+                aria-controls={drawerId}
+                aria-expanded={drawerOpen}
+                onClick={openDrawer}
+              >
+                <Icon name="burger" size={18} />
+              </button>
             </div>
           </div>
         </header>
+
+        <dialog
+          id={drawerId}
+          ref={drawerRef}
+          className="ll-drawer"
+          aria-label={`${t.name} navigation menu`}
+          onClose={() => setDrawerOpen(false)}
+          onClick={(e) => {
+            if (sheetRef.current && !sheetRef.current.contains(e.target)) {
+              closeDrawer();
+            }
+          }}
+        >
+          <div ref={sheetRef} className="ll-drawer-sheet">
+            <div className="ll-drawer-top">
+              <Go to="homepage" className="ll-logo" onClick={closeDrawer}><Logo t={t} /></Go>
+              <button type="button" className="ll-circ" aria-label="Close navigation menu" autoFocus onClick={closeDrawer}>
+                <Icon name="x" size={18} />
+              </button>
+            </div>
+            <nav className="ll-drawer-links" aria-label="Mobile menu">
+              {LINKS.map(([a, g]) => (
+                <Go
+                  key={g}
+                  to={g}
+                  className={`ll-drawer-link ${activeNav === g ? "on" : ""}`}
+                  aria-current={activeNav === g ? "page" : undefined}
+                  onClick={closeDrawer}
+                >
+                  <span>{a}</span>
+                  <Icon name="chevR" size={16} />
+                </Go>
+              ))}
+              <div className="ll-drawer-sep" />
+              <Go to="search-results" className="ll-drawer-link" onClick={closeDrawer}>
+                <span>Search Menu</span>
+                <Icon name="search" size={16} />
+              </Go>
+              <Go to="rewards-wallet" className="ll-drawer-link" onClick={closeDrawer}>
+                <span>Rewards Wallet</span>
+                <Icon name="award" size={16} />
+              </Go>
+              <Go to="live-order-tracking" className="ll-drawer-link" onClick={closeDrawer}>
+                <span>Track / My Orders</span>
+                <Icon name="truck" size={16} />
+              </Go>
+              <Go to="cart" className="ll-btn p justify-center mt-2" onClick={closeDrawer}>
+                <Icon name="cart" size={16} /> View Cart &amp; Checkout
+              </Go>
+            </nav>
+            <div className="ll-drawer-foot">
+              <div>{t.addr}</div>
+              <div className="mt-1 opacity-80">{t.hours}</div>
+            </div>
+          </div>
+        </dialog>
 
         <main className="flex-1">{children}</main>
 

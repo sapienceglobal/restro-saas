@@ -6,7 +6,7 @@ import Icon from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/interactive";
 import { THEMES, money, themeClass, themeVars, timg } from "@/lib/themes";
 import { getMerchantSession, platformAPI } from "@/lib/api";
-import { validateCustomDomain, validateHexColor, validateMoney } from "@/lib/validation";
+import { validateCustomDomain, validateHexColor, validateHttpUrl, validateMoney } from "@/lib/validation";
 
 export default function StoreThemeEditor() {
   const toast = useToast();
@@ -19,6 +19,8 @@ export default function StoreThemeEditor() {
   const [tagline, setTagline] = useState("");
   const [headline, setHeadline] = useState("");
   const [announcementText, setAnnouncementText] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [heroBannerUrl, setHeroBannerUrl] = useState("");
   const [customDomain, setCustomDomain] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -41,6 +43,8 @@ export default function StoreThemeEditor() {
         setTagline(tenant.tagline || base.tagline);
         setHeadline(tenant.headline || base.headline);
         setAnnouncementText(tenant.themeConfig?.announcementText || base.promo?.t || "");
+        setLogoUrl(tenant.themeConfig?.logoUrl || "");
+        setHeroBannerUrl(tenant.themeConfig?.heroBannerUrl || "");
         setCustomDomain(tenant.customDomain || "");
       })
       .catch(() => {});
@@ -53,6 +57,8 @@ export default function StoreThemeEditor() {
     tagline: tagline || base.tagline,
     headline: headline || base.headline,
     r: radius,
+    logoUrl: logoUrl.trim(),
+    heroBannerUrl: heroBannerUrl.trim(),
     c: { ...base.c, pri: primaryColor || base.c.pri, acc: accentColor || base.c.acc },
   };
 
@@ -72,6 +78,8 @@ export default function StoreThemeEditor() {
       validateHexColor(primaryColor, "Primary Brand Color") ||
       validateHexColor(accentColor, "Accent Color") ||
       validateMoney(radius, "Corner Radius", { min: 0, max: 32 }) ||
+      validateHttpUrl(logoUrl, "Logo URL", { required: false }) ||
+      validateHttpUrl(heroBannerUrl, "Hero Banner URL", { required: false }) ||
       validateCustomDomain(customDomain);
     if (err) {
       toast?.(err);
@@ -88,6 +96,8 @@ export default function StoreThemeEditor() {
           accentColor,
           cornerRadius: Number(radius),
           announcementText,
+          logoUrl: logoUrl.trim(),
+          heroBannerUrl: heroBannerUrl.trim(),
         },
       });
       if (customDomain !== (store?.tenant?.customDomain || "")) {
@@ -194,6 +204,14 @@ export default function StoreThemeEditor() {
               <input type="range" min="0" max="24" value={radius} onChange={(e) => setRadius(Number(e.target.value))} />
             </div>
             <div className="field">
+              <label>Logo Image URL (optional)</label>
+              <input className="inp" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://.../logo.png" />
+            </div>
+            <div className="field">
+              <label>Hero Banner Image URL (optional)</label>
+              <input className="inp" value={heroBannerUrl} onChange={(e) => setHeroBannerUrl(e.target.value)} placeholder="https://.../hero.jpg" />
+            </div>
+            <div className="field">
               <label>Custom Domain (optional)</label>
               <input className="inp" value={customDomain} onChange={(e) => setCustomDomain(e.target.value)} placeholder="orders.myrestaurant.com" />
             </div>
@@ -211,14 +229,16 @@ export default function StoreThemeEditor() {
             <div className="sf-nav" style={{ position: "static" }}>
               <div className="sf-in in" style={{ height: 60 }}>
                 <span className="sf-brand">
-                  <span className="mono-logo" style={{ width: 32, height: 32, fontSize: 16 }}>{cur.name[0]}</span>
+                  <span className="mono-logo" style={{ width: 32, height: 32, fontSize: 16, overflow: "hidden" }}>
+                    {cur.logoUrl ? <img src={cur.logoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : cur.name[0]}
+                  </span>
                   <span className="nm" style={{ fontSize: 17 }}>{cur.name}</span>
                 </span>
                 <span className="ml-auto sf-cart" style={{ height: 34 }}><Icon name="bag" size={15} />Order</span>
               </div>
             </div>
             <div style={{ position: "relative", height: 280, color: "#fff" }}>
-              <div className="pimg" style={{ position: "absolute", inset: 0, height: "100%" }}><img src={timg(cur, "hero")} alt="" /></div>
+              <div className="pimg" style={{ position: "absolute", inset: 0, height: "100%" }}><img src={cur.heroBannerUrl || timg(cur, "hero")} alt="" /></div>
               <div style={{ position: "absolute", inset: 0, background: `linear-gradient(90deg,color-mix(in srgb,${cur.c.dark} 88%,transparent),transparent 75%)` }} />
               <div style={{ position: "relative", padding: "40px 28px", maxWidth: 460 }}>
                 <div className="lbl-up" style={{ color: cur.c.acc }}>{cur.tagline}</div>

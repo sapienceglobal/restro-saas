@@ -5,6 +5,7 @@ import Link from "next/link";
 import Icon from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/interactive";
 import { getMerchantSession, platformAPI } from "@/lib/api";
+import { validateStripeAccountId } from "@/lib/validation";
 
 const PLANS = [
   { id: "starter", name: "Starter", price: 39, desc: "Storefront website + 30 themes + subdomain" },
@@ -19,12 +20,22 @@ export default function BillingSubscriptionLive() {
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [subscribing, setSubscribing] = useState("");
+  const [connectInfo, setConnectInfo] = useState(null);
+  const [connectInput, setConnectInput] = useState("");
+  const [savingConnect, setSavingConnect] = useState(false);
 
   const loadBilling = async () => {
     try {
-      const res = await platformAPI.getMyBilling();
-      setTenant(res.data?.tenant);
-      setInvoices(res.data?.invoices || []);
+      const [billingRes, connectRes] = await Promise.all([
+        platformAPI.getMyBilling(),
+        platformAPI.getStripeConnect().catch(() => null),
+      ]);
+      setTenant(billingRes.data?.tenant);
+      setInvoices(billingRes.data?.invoices || []);
+      if (connectRes?.data) {
+        setConnectInfo(connectRes.data);
+        setConnectInput(connectRes.data.stripeAccountId || "");
+      }
     } catch (err) {
       toast?.(err.message || "Failed to load billing");
     } finally {
@@ -39,7 +50,28 @@ export default function BillingSubscriptionLive() {
       setLoading(false);
       return;
     }
-    loadBilling();
+
+    const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const sessionId = params?.get("session_id");
+    const connectParam = params?.get("connect");
+
+    const init = async () => {
+      if (sessionId) {
+        try {
+          const confirmRes = await platformAPI.confirmBillingSession(sessionId);
+          toast?.(confirmRes.message || "Payment verified! Plan activated.");
+        } catch (err) {
+          toast?.(err.message || "Could not verify checkout session");
+        }
+        window.history.replaceState({}, "", window.location.pathname);
+      } else if (connectParam === "complete") {
+        toast?.("Stripe Connect onboarding return detected — syncing payout status.");
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+      await loadBilling();
+    };
+
+    init();
   }, []);
 
   const handleSubscribe = async (planId) => {
@@ -57,6 +89,41 @@ export default function BillingSubscriptionLive() {
       toast?.(err.message);
     } finally {
       setSubscribing("");
+    }
+  };
+
+  const handleSaveConnect = async (e) => {
+    e.preventDefault();
+    const err = validateStripeAccountId(connectInput, { required: false });
+    if (err) {
+      toast?.(err);
+      return;
+    }
+    setSavingConnect(true);
+    try {
+      const res = await platformAPI.updateStripeConnect(connectInput.trim());
+      setConnectInfo(res.data);
+      toast?.(res.message || "Payout account saved");
+    } catch (err) {
+      toast?.(err.message || "Failed to save Stripe Connect account");
+    } finally {
+      setSavingConnect(false);
+    }
+  };
+
+  const handleLaunchExpressConnect = async () => {
+    setSavingConnect(true);
+    try {
+      const res = await platformAPI.onboardStripeConnect();
+      if (res.data?.onboardingUrl) {
+        window.location.href = res.data.onboardingUrl;
+        return;
+      }
+      toast?.("Stripe Connect onboarding link ready.");
+    } catch (err) {
+      toast?.(err.message || "Enable Stripe Connect first or bind an acct_ ID below.");
+    } finally {
+      setSavingConnect(false);
     }
   };
 
@@ -107,6 +174,45 @@ export default function BillingSubscriptionLive() {
             </div>
           );
         })}
+      </div>
+
+      <div className="card mb-6">
+        <div className="card-h">
+          <div>
+            <h3>Direct Restaurant Bank Payouts (Stripe Connect)</h3>
+            <div className="text-xs2 text-ink-3 mt-0.5">
+              When connected, customer card payments route directly to this restaurant&apos;s Stripe account via destination transfers.
+            </div>
+          </div>
+          <span className={`badge ${connectInfo?.stripeAccountId ? "ok" : "warn"}`}>
+            {connectInfo?.stripeAccountId ? `Linked: ${connectInfo.stripeAccountId}` : "Platform Settlement"}
+          </span>
+        </div>
+        <div className="card-b">
+          <form onSubmit={handleSaveConnect} className="flex items-end gap-3 flex-wrap">
+            <div className="field flex-1" style={{ minWidth: 260, margin: 0 }}>
+              <label>Connected Stripe Account ID (<code>acct_...</code>)</label>
+              <input
+                className="inp"
+                placeholder="acct_1Nxxxxxxxxxxxxxx (leave blank to clear)"
+                value={connectInput}
+                onChange={(e) => setConnectInput(e.target.value)}
+              />
+            </div>
+            <button type="submit" disabled={savingConnect} className="btn primary">
+              <Icon name="check" size={16} /> Save Payout Account
+            </button>
+            <button
+              type="button"
+              disabled={savingConnect || !connectInfo?.stripeConfigured}
+              onClick={handleLaunchExpressConnect}
+              className="btn"
+              title={!connectInfo?.stripeConfigured ? "Requires STRIPE_SECRET_KEY in backend .env" : "Start Stripe Express Onboarding"}
+            >
+              <Icon name="card" size={16} /> Stripe Express Onboarding
+            </button>
+          </form>
+        </div>
       </div>
 
       <div className="card">

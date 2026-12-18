@@ -28,6 +28,7 @@ const lookupLimiter = rateLimit({
 
 // ── Public Platform & Storefront Resolution ─────────────────────────────────
 router.get('/public-directory', platformController.getPublicDirectory);
+router.get('/public-config', platformController.getPublicPlatformConfig);
 router.get('/check-subdomain', platformController.checkSubdomain);
 router.post('/onboard', onboardLimiter, platformController.onboardRestaurant);
 router.post('/merchant-lookup', lookupLimiter, platformController.lookupMerchantByEmail);
@@ -43,6 +44,10 @@ router.put('/my-store/domain', protect, authorize('merchant', 'admin'), platform
 router.post('/my-store/domain/verify', protect, authorize('merchant', 'admin'), platformController.verifyMyStoreDomain);
 router.get('/my-store/billing', protect, authorize('merchant', 'admin'), platformController.getMyStoreBilling);
 router.post('/my-store/billing/subscribe', protect, authorize('merchant', 'admin'), platformController.subscribeMyStorePlan);
+router.post('/my-store/billing/confirm', protect, authorize('merchant', 'admin'), platformController.confirmMyStoreSubscription);
+router.get('/my-store/stripe-connect', protect, authorize('merchant', 'admin'), platformController.getMyStripeConnectStatus);
+router.put('/my-store/stripe-connect', protect, authorize('merchant', 'admin'), platformController.updateMyStripeConnect);
+router.post('/my-store/stripe-connect/onboard', protect, authorize('merchant', 'admin'), platformController.createMyStripeConnectLink);
 
 // ── Super Admin Control Plane ───────────────────────────────────────────────
 router.get('/super/overview', protect, authorize('admin'), platformController.getSuperOverview);

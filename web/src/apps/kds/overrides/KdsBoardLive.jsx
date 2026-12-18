@@ -105,12 +105,28 @@ export default function KdsBoardLive() {
     }
   };
 
+  const selectedStation = useMemo(
+    () => stations.find((st) => st._id === activeTab) || null,
+    [stations, activeTab]
+  );
+
   const visibleOrders = useMemo(() => {
     if (activeTab === "READY") {
       return orders.filter((o) => o.status === "ready");
     }
+    if (selectedStation) {
+      if (selectedStation.stationType === "Expediter") {
+        return orders.filter((o) => ["preparing", "ready"].includes(o.status));
+      }
+      const stationCats = (selectedStation.categories || []).map((c) => String(c).toLowerCase());
+      return orders.filter((o) => {
+        if (!["pending", "accepted", "preparing", "driver_assigned"].includes(o.status)) return false;
+        if (stationCats.length === 0) return true;
+        return (o.items || []).some((it) => stationCats.includes(String(it.category || "").toLowerCase()));
+      });
+    }
     return orders.filter((o) => ["pending", "accepted", "preparing", "driver_assigned"].includes(o.status));
-  }, [orders, activeTab]);
+  }, [orders, activeTab, selectedStation]);
 
   if (!session) {
     return (
@@ -134,7 +150,7 @@ export default function KdsBoardLive() {
           <div>
             <div className="b font-b text-md2">{restaurant?.name || session.name || "Kitchen Display"}</div>
             <div className="xs text-xs2 m text-ink-3">
-              Tenant: <code>{session.tenantId}</code> · {stations[0]?.stationCode || "KDS-HOT-01"}
+              Tenant: <code>{session.tenantId}</code> · {selectedStation?.stationName || stations[0]?.stationCode || "KDS-HOT-01"}
             </div>
           </div>
 

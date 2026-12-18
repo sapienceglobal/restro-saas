@@ -130,7 +130,7 @@ export default function StaffManagementLive() {
       <div className="ph-head">
         <div className="flex-1 min-w-0">
           <h1>Staff, POS PINs &amp; Payroll</h1>
-          <div className="sub">Isolated team roster &amp; shift clock-in/out for <code>{session.tenantId}</code></div>
+          <div className="sub">Isolated team roster &amp; shift clock-in/out for <code>{session.tenantId}</code> · Newly launched stores start with default Manager PIN <code>1234</code></div>
         </div>
       </div>
 

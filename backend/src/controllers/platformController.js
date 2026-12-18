@@ -257,8 +257,13 @@ export const updateMyStoreTheme = asyncHandler(async (req, response) => {
       accentColor: tenant.themeConfig.accentColor || restaurant.themeConfig?.accentColor || '#F2B33D',
       fontFamily: tenant.themeConfig.bodyFont || restaurant.themeConfig?.fontFamily || 'Inter',
       heroTitle: tenant.headline || restaurant.themeConfig?.heroTitle || '',
-      heroSubtitle: tenant.sub || restaurant.themeConfig?.heroSubtitle || ''
+      heroSubtitle: tenant.sub || restaurant.themeConfig?.heroSubtitle || '',
+      logoUrl: tenant.themeConfig.logoUrl !== undefined ? tenant.themeConfig.logoUrl : (restaurant.themeConfig?.logoUrl || ''),
+      bannerUrl: tenant.themeConfig.heroBannerUrl !== undefined ? tenant.themeConfig.heroBannerUrl : (restaurant.themeConfig?.bannerUrl || '')
     };
+    if (tenant.themeConfig.logoUrl !== undefined && tenant.themeConfig.logoUrl) {
+      restaurant.logo = tenant.themeConfig.logoUrl;
+    }
     await restaurant.save();
   }
 
@@ -581,6 +586,60 @@ export const getMyStoreBilling = asyncHandler(async (req, response) => {
   res.success(response, { data: { tenant, invoices } });
 });
 
+export const getPublicPlatformConfig = asyncHandler(async (_req, response) => {
+  res.success(response, {
+    data: {
+      stripePublishableKey:
+        process.env.STRIPE_PUBLISHABLE_KEY ||
+        process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ||
+        '',
+      platformDomain: process.env.PLATFORM_DOMAIN || 'sapienceresto.com',
+      stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY)
+    }
+  });
+});
+
+export async function activateTenantSubscription({ tenantId, plan, invoiceNumber, stripeSessionId }) {
+  const cleanPlan = String(plan || '').toLowerCase();
+  if (!PLAN_MRR[cleanPlan]) {
+    throw new AppError('Invalid subscription plan', 400);
+  }
+  const tenant = await PlatformTenant.findOne({ tenantId });
+  if (!tenant) {
+    throw new AppError('Tenant not found', 404);
+  }
+
+  const amount = PLAN_MRR[cleanPlan];
+  tenant.plan = cleanPlan;
+  tenant.mrr = amount;
+  tenant.subscriptionStatus = 'active';
+  tenant.entitlements = PLAN_ENTITLEMENTS[cleanPlan];
+  await tenant.save();
+  upsertTenantCache(tenant);
+
+  try {
+    const Restaurant = getTenantModel(tenantId, 'Restaurant');
+    await Restaurant.updateOne(
+      { _id: tenant.restaurantId },
+      { $set: { plan: cleanPlan, subscriptionStatus: 'active' } }
+    );
+  } catch (_e) {}
+
+  let invoice = null;
+  if (stripeSessionId || invoiceNumber) {
+    const orFilter = [];
+    if (stripeSessionId) orFilter.push({ stripeSessionId });
+    if (invoiceNumber) orFilter.push({ invoiceNumber });
+    invoice = await PlatformInvoice.findOneAndUpdate(
+      { tenantId, $or: orFilter },
+      { $set: { status: 'paid', paidAt: new Date() } },
+      { new: true }
+    ).lean();
+  }
+
+  return { tenant: tenant.toObject(), invoice };
+}
+
 export const subscribeMyStorePlan = asyncHandler(async (req, response) => {
   const tenantId = req.tenantId;
   if (!tenantId || tenantId === 'marketplace') {
@@ -616,7 +675,7 @@ export const subscribeMyStorePlan = asyncHandler(async (req, response) => {
         quantity: 1
       }],
       metadata: { tenantId, plan, invoiceNumber },
-      success_url: `${origin}/merchant-admin/billing-subscription?subscribed=${plan}`,
+      success_url: `${origin}/merchant-admin/billing-subscription?subscribed=${plan}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/merchant-admin/billing-subscription?cancelled=1`
     });
 
@@ -638,21 +697,6 @@ export const subscribeMyStorePlan = asyncHandler(async (req, response) => {
   }
 
   // Sandbox instant activation when STRIPE_SECRET_KEY is not configured
-  tenant.plan = plan;
-  tenant.mrr = amount;
-  tenant.subscriptionStatus = 'active';
-  tenant.entitlements = PLAN_ENTITLEMENTS[plan];
-  await tenant.save();
-  upsertTenantCache(tenant);
-
-  try {
-    const Restaurant = getTenantModel(tenantId, 'Restaurant');
-    await Restaurant.updateOne(
-      { _id: tenant.restaurantId },
-      { $set: { plan, subscriptionStatus: 'active' } }
-    );
-  } catch (_e) {}
-
   const invoice = await PlatformInvoice.create({
     invoiceNumber,
     tenantId,
@@ -665,10 +709,186 @@ export const subscribeMyStorePlan = asyncHandler(async (req, response) => {
     paidAt: new Date()
   });
 
+  const activated = await activateTenantSubscription({ tenantId, plan, invoiceNumber });
+
   res.success(response, {
-    data: { mode: 'sandbox', tenant: tenant.toObject(), invoice },
+    data: { mode: 'sandbox', tenant: activated.tenant, invoice: activated.invoice || invoice },
     message: `Subscribed to ${plan.toUpperCase()} ($${amount}/mo)`
   });
+});
+
+export const confirmMyStoreSubscription = asyncHandler(async (req, response) => {
+  const tenantId = req.tenantId;
+  if (!tenantId || tenantId === 'marketplace') {
+    throw new AppError('No active restaurant tenant in session', 400);
+  }
+  const sessionId = String(req.body.sessionId || '').trim();
+  if (!sessionId.startsWith('cs_')) {
+    throw new AppError('Valid Stripe checkout sessionId is required', 400);
+  }
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new AppError('Stripe is not configured on this server', 400);
+  }
+
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  if (session.metadata?.tenantId && session.metadata.tenantId !== tenantId) {
+    throw new AppError('Checkout session does not belong to this store', 403);
+  }
+  if (session.payment_status !== 'paid') {
+    throw new AppError(`Checkout payment status is ${session.payment_status}`, 400);
+  }
+
+  const plan = session.metadata?.plan || 'growth';
+  const result = await activateTenantSubscription({
+    tenantId,
+    plan,
+    invoiceNumber: session.metadata?.invoiceNumber,
+    stripeSessionId: session.id
+  });
+
+  res.success(response, {
+    data: result,
+    message: `Payment verified! ${plan.toUpperCase()} plan activated.`
+  });
+});
+
+export const getMyStripeConnectStatus = asyncHandler(async (req, response) => {
+  const tenantId = req.tenantId;
+  if (!tenantId || tenantId === 'marketplace') {
+    throw new AppError('No active restaurant tenant in session', 400);
+  }
+  const tenant = await PlatformTenant.findOne({ tenantId }).lean();
+  if (!tenant) throw new AppError('Tenant not found', 404);
+
+  const Restaurant = req.getModel('Restaurant');
+  const restaurant = await Restaurant.findById(tenant.restaurantId).lean()
+    || await Restaurant.findOne({ tenantId }).lean();
+
+  const stripeAccountId = restaurant?.stripeAccountId || tenant?.stripeAccountId || '';
+  const stripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY);
+  let chargesEnabled = Boolean(stripeAccountId);
+  let payoutsEnabled = Boolean(stripeAccountId);
+  let detailsSubmitted = Boolean(stripeAccountId);
+
+  if (stripeAccountId && stripeConfigured) {
+    try {
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      const acct = await stripe.accounts.retrieve(stripeAccountId);
+      chargesEnabled = Boolean(acct.charges_enabled);
+      payoutsEnabled = Boolean(acct.payouts_enabled);
+      detailsSubmitted = Boolean(acct.details_submitted);
+    } catch (_e) {
+      // Fall back to ID presence if platform account cannot inspect external connected account
+    }
+  }
+
+  res.success(response, {
+    data: {
+      stripeAccountId,
+      chargesEnabled,
+      payoutsEnabled,
+      detailsSubmitted,
+      stripeConfigured
+    }
+  });
+});
+
+export const updateMyStripeConnect = asyncHandler(async (req, response) => {
+  const tenantId = req.tenantId;
+  if (!tenantId || tenantId === 'marketplace') {
+    throw new AppError('No active restaurant tenant in session', 400);
+  }
+  const raw = req.body.stripeAccountId ? String(req.body.stripeAccountId).trim() : '';
+  if (raw && !/^acct_[A-Za-z0-9]{8,40}$/.test(raw)) {
+    throw new AppError('Invalid Stripe Connected Account ID (must start with acct_)', 400);
+  }
+
+  const tenant = await PlatformTenant.findOneAndUpdate(
+    { tenantId },
+    { $set: { stripeAccountId: raw } },
+    { new: true }
+  );
+  if (!tenant) throw new AppError('Tenant not found', 404);
+
+  const Restaurant = req.getModel('Restaurant');
+  await Restaurant.updateOne(
+    { _id: tenant.restaurantId },
+    { $set: { stripeAccountId: raw || null } }
+  );
+  upsertTenantCache(tenant);
+
+  res.success(response, {
+    data: {
+      stripeAccountId: raw,
+      chargesEnabled: Boolean(raw),
+      payoutsEnabled: Boolean(raw),
+      detailsSubmitted: Boolean(raw),
+      stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY)
+    },
+    message: raw ? `Stripe payout account ${raw} linked` : 'Stripe Connected Account disconnected'
+  });
+});
+
+export const createMyStripeConnectLink = asyncHandler(async (req, response) => {
+  const tenantId = req.tenantId;
+  if (!tenantId || tenantId === 'marketplace') {
+    throw new AppError('No active restaurant tenant in session', 400);
+  }
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new AppError('STRIPE_SECRET_KEY is not set on server. You can still link an existing acct_ ID below.', 400);
+  }
+
+  const tenant = await PlatformTenant.findOne({ tenantId });
+  if (!tenant) throw new AppError('Tenant not found', 404);
+
+  const Restaurant = req.getModel('Restaurant');
+  const restaurant = await Restaurant.findById(tenant.restaurantId) || await Restaurant.findOne({ tenantId });
+
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  const origin = req.headers.origin || 'http://localhost:3000';
+  let accountId = restaurant?.stripeAccountId || tenant.stripeAccountId || '';
+
+  try {
+    if (!accountId) {
+      const account = await stripe.accounts.create({
+        type: 'express',
+        email: tenant.ownerEmail,
+        business_profile: { name: tenant.name },
+        capabilities: {
+          card_payments: { requested: true },
+          transfers: { requested: true }
+        },
+        metadata: { tenantId: tenant.tenantId }
+      });
+      accountId = account.id;
+      tenant.stripeAccountId = accountId;
+      await tenant.save();
+      if (restaurant) {
+        restaurant.stripeAccountId = accountId;
+        await restaurant.save();
+      }
+      upsertTenantCache(tenant);
+    }
+
+    const link = await stripe.accountLinks.create({
+      account: accountId,
+      refresh_url: `${origin}/merchant-admin/billing-subscription?connect=refresh`,
+      return_url: `${origin}/merchant-admin/billing-subscription?connect=complete`,
+      type: 'account_onboarding'
+    });
+
+    res.success(response, {
+      data: { accountId, onboardingUrl: link.url }
+    });
+  } catch (err) {
+    throw new AppError(
+      err?.message?.includes('Connect')
+        ? 'Enable Stripe Connect in your Stripe Dashboard first, or paste an existing acct_... Connected Account ID.'
+        : err?.message || 'Unable to start Stripe Connect onboarding',
+      400
+    );
+  }
 });
 
 export const listSuperInvoices = asyncHandler(async (_req, response) => {

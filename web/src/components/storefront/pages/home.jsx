@@ -357,6 +357,25 @@ function OrderOnlineInner({ t }) {
             </div>
           </aside>
           <div>
+            <div className="oo-mob-cats" role="navigation" aria-label="Menu categories">
+              <button
+                type="button"
+                className={`chip ${selectedCat === "ALL" ? "on" : ""}`}
+                onClick={() => setSelectedCat("ALL")}
+              >
+                All ({allItems.length})
+              </button>
+              {t.cats.map(([n]) => (
+                <button
+                  type="button"
+                  key={n}
+                  className={`chip ${selectedCat === n ? "on" : ""}`}
+                  onClick={() => setSelectedCat(n)}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
             <div className="oo-ah">
               <span className="ic3"><Icon name="utensils" size={22} /></span>
               <div>
@@ -465,6 +484,17 @@ function OrderOnlineInner({ t }) {
             </div>
           </aside>
         </div>
+        {cartCount > 0 && (
+          <div className="oo-mob-cartbar">
+            <div>
+              <div className="text-xs2 opacity-80">{cartCount} {cartCount === 1 ? "item" : "items"} in cart</div>
+              <div className="text-[16px] font-bold">{$(tot)}</div>
+            </div>
+            <Go to="cart" className="ll-btn w sm">
+              View Cart &amp; Checkout <Icon name="arrowR" size={15} />
+            </Go>
+          </div>
+        )}
       </div>
     </>
   );

@@ -154,9 +154,14 @@ const OverlayCtx = createContext({ open: () => {}, close: () => {} });
 export function ToastProvider({ children }) {
   const [list, setList] = useState([]);
   const [ov, setOv] = useState(null); // { kind: "drawer" | "modal", title, body, foot }
-  const push = useCallback((msg, icon = "checkc") => {
+  const push = useCallback((msg, icon) => {
     const id = Math.random();
-    setList((l) => [...l, { id, msg, icon }]);
+    const resolvedIcon =
+      icon ||
+      (/(invalid|failed|error|required|could not|unable|must |not found|expired|incorrect|unauthorized)/i.test(String(msg || ""))
+        ? "alert"
+        : "checkc");
+    setList((l) => [...l, { id, msg, icon: resolvedIcon }]);
     setTimeout(() => setList((l) => l.filter((x) => x.id !== id)), 2800);
   }, []);
   const close = useCallback(() => setOv(null), []);

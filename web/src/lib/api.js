@@ -143,6 +143,8 @@ export async function apiFetch(path, options = {}) {
 export const platformAPI = {
   getPublicDirectory: () =>
     apiFetch("/platform/public-directory", { scope: "public" }),
+  getPublicConfig: () =>
+    apiFetch("/platform/public-config", { scope: "public" }),
   checkSubdomain: (subdomain) =>
     apiFetch(`/platform/check-subdomain?subdomain=${encodeURIComponent(subdomain)}`, { scope: "public" }),
   onboard: (payload) =>
@@ -171,6 +173,14 @@ export const platformAPI = {
     apiFetch("/platform/my-store/billing", { scope: "merchant" }),
   subscribePlan: (plan) =>
     apiFetch("/platform/my-store/billing/subscribe", { method: "POST", body: { plan }, scope: "merchant" }),
+  confirmBillingSession: (sessionId) =>
+    apiFetch("/platform/my-store/billing/confirm", { method: "POST", body: { sessionId }, scope: "merchant" }),
+  getStripeConnect: () =>
+    apiFetch("/platform/my-store/stripe-connect", { scope: "merchant" }),
+  updateStripeConnect: (stripeAccountId) =>
+    apiFetch("/platform/my-store/stripe-connect", { method: "PUT", body: { stripeAccountId }, scope: "merchant" }),
+  onboardStripeConnect: () =>
+    apiFetch("/platform/my-store/stripe-connect/onboard", { method: "POST", scope: "merchant" }),
   superOverview: () =>
     apiFetch("/platform/super/overview", { scope: "super", tenantId: "marketplace" }),
   superListTenants: (params = "") =>

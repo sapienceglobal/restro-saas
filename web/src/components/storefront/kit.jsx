@@ -11,10 +11,11 @@ const cx = (...a) => a.filter(Boolean).join(" ");
 
 /** Theme photo ("hero", "d1"…"d8" or explicit URL). */
 export const P = ({ t, k, className = "", style, alt = "" }) => {
-  const isUrl = typeof k === "string" && (k.startsWith("http://") || k.startsWith("https://") || k.startsWith("/"));
+  const resolved = k === "hero" && t?.heroBannerUrl ? t.heroBannerUrl : k;
+  const isUrl = typeof resolved === "string" && (resolved.startsWith("http://") || resolved.startsWith("https://") || resolved.startsWith("/"));
   return (
     <div className={cx("pimg", className)} style={style}>
-      <img src={isUrl ? k : timg(t, k || "d1")} alt={alt} loading="lazy" />
+      <img src={isUrl ? resolved : timg(t, resolved || "d1")} alt={alt} loading="lazy" />
     </div>
   );
 };

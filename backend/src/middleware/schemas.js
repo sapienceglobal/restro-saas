@@ -12,8 +12,9 @@ const NAME_REGEX = /^[a-zA-Z0-9\s\-'.@_+]+$/;
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 export const loginSchema = Joi.object({
-  email: Joi.string().email().required().messages({
+  email: Joi.string().email({ tlds: { allow: false } }).pattern(EMAIL_REGEX).required().messages({
     'string.email': 'Please provide a valid email address',
+    'string.pattern.base': 'Please provide a valid email address',
     'any.required': 'Email is required'
   }),
   password: Joi.string().min(1).required().messages({
@@ -28,7 +29,7 @@ export const registerSchema = Joi.object({
     'string.pattern.base': 'Name contains restricted characters or emojis. Please use standard letters and numbers only.',
     'string.max': 'Name cannot exceed 100 characters'
   }),
-  email: Joi.string().email().pattern(EMAIL_REGEX).custom(emojiCheck).required().messages({
+  email: Joi.string().email({ tlds: { allow: false } }).pattern(EMAIL_REGEX).custom(emojiCheck).required().messages({
     'string.email': 'Please provide a valid email address',
     'string.pattern.base': 'Emojis are not allowed in email addresses',
     'any.required': 'Email is required'
@@ -51,8 +52,9 @@ export const registerSchema = Joi.object({
 });
 
 export const forgotPasswordSchema = Joi.object({
-  email: Joi.string().email().required().messages({
+  email: Joi.string().email({ tlds: { allow: false } }).pattern(EMAIL_REGEX).required().messages({
     'string.email': 'Please provide a valid email address',
+    'string.pattern.base': 'Please provide a valid email address',
     'any.required': 'Email is required'
   })
 });
@@ -151,7 +153,7 @@ export const createOrderSchema = Joi.object({
       'string.max': 'Name cannot exceed 50 characters'
     }),
   customerEmail: Joi.string()
-    .email()
+    .email({ tlds: { allow: false } })
     .pattern(EMAIL_REGEX)
     .custom(emojiCheck)
     .allow('', null)

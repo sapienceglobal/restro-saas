@@ -65,7 +65,7 @@ async function LiveStorefrontContent({ params }) {
   const isLiveCateringPage = ["catering", "quote-requested"].includes(pageId);
   const isLiveAccountPage = ["live-order-tracking", "order-history", "order-details", "profile-addresses", "reorder", "favorites"].includes(pageId);
   const isLiveModifierPage = ["item-details", "modifier-selection"].includes(pageId);
-  const isLiveMenuPage = ["menu-landing", "category-listing", "search-results", "dine-in-qr-session"].includes(pageId);
+  const isLiveMenuPage = ["menu", "menu-landing", "category-listing", "search-results", "dine-in-qr-session"].includes(pageId);
   const isLiveContactPage = ["contact-us", "help-feedback"].includes(pageId);
   const isLiveRewardsPage = pageId === "rewards-wallet";
   const C = p?.C;

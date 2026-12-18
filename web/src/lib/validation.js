@@ -129,3 +129,21 @@ export function validateNonPastDate(isoDateStr, label = "Date") {
   if (s < today) return `${label} cannot be in the past.`;
   return null;
 }
+
+export function validateHttpUrl(val, label = "URL", { required = false } = {}) {
+  const s = String(val || "").trim();
+  if (!s) return required ? `${label} is required.` : null;
+  if (!/^https?:\/\/[^\s]+$/i.test(s) && !s.startsWith("/")) {
+    return `${label} must start with https://, http://, or /`;
+  }
+  return null;
+}
+
+export function validateStripeAccountId(val, { required = false } = {}) {
+  const s = String(val || "").trim();
+  if (!s) return required ? "Stripe Connected Account ID is required." : null;
+  if (!/^acct_[A-Za-z0-9]{8,40}$/.test(s)) {
+    return "Stripe Account ID must start with acct_ (e.g. acct_1Nxxxx...).";
+  }
+  return null;
+}

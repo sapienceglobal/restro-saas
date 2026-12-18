@@ -13,11 +13,11 @@ export default function SalesAnalyticsLive() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const loadAnalytics = async (d) => {
+  const loadAnalytics = async (d, activeSession = session) => {
     setLoading(true);
     try {
       const store = await platformAPI.getMyStore();
-      const restId = store.data?.restaurant?._id || session?.restaurantId;
+      const restId = store.data?.restaurant?._id || activeSession?.restaurantId;
       const res = await analyticsAPI.getSales(restId, d);
       setData(res.data);
     } catch (err) {
@@ -34,7 +34,7 @@ export default function SalesAnalyticsLive() {
       setLoading(false);
       return;
     }
-    loadAnalytics(days);
+    loadAnalytics(days, s);
   }, [days]);
 
   if (!session) {

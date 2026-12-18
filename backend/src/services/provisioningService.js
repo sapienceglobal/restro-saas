@@ -263,6 +263,7 @@ export const provisionTenant = async (input) => {
     const TenantCoupon = getTenantModel(tenantId, 'Coupon');
     const TenantTable = getTenantModel(tenantId, 'Table');
     const TenantKDSStation = getTenantModel(tenantId, 'KDSStation');
+    const TenantEmployee = getTenantModel(tenantId, 'Employee');
 
     // 3. Create Merchant Owner user inside isolated tenant DB
     const owner = new TenantUser({
@@ -407,6 +408,33 @@ export const provisionTenant = async (input) => {
       { restaurantId: restaurant._id, stationName: 'Grill & Fry', stationCode: 'KDS-GRL-02', location: 'Grill Line', stationType: 'Preparation', status: 'Online' },
       { restaurantId: restaurant._id, stationName: 'Expo Counter', stationCode: 'KDS-EXP-03', location: 'Pass / Packaging', stationType: 'Expediter', status: 'Online' }
     ]).catch(() => {});
+
+    // 6c. Seed default Manager employee (PIN 1234) so POS works immediately out of the box
+    try {
+      const empCount = await TenantEmployee.countDocuments({ restaurantId: restaurant._id });
+      if (empCount === 0) {
+        const nameParts = String(tenantDoc.ownerName || 'Store Manager').trim().split(/\s+/);
+        await TenantEmployee.create({
+          userId: owner?._id || null,
+          restaurantId: restaurant._id,
+          firstName: nameParts[0] || 'Store',
+          lastName: nameParts.slice(1).join(' ') || 'Manager',
+          email: tenantDoc.ownerEmail,
+          phone: cleanPhone || '+1 (555) 010-0000',
+          role: 'manager',
+          pin: '1234',
+          isActive: true,
+          permissions: {
+            canManageMenu: true,
+            canManageOrders: true,
+            canManageEmployees: true,
+            canManageInventory: true,
+            canViewAnalytics: true,
+            canProcessPayments: true
+          }
+        });
+      }
+    } catch (_e) {}
 
     // 7. Link Control Plane record back to tenant IDs
     tenantDoc.ownerUserId = owner._id;

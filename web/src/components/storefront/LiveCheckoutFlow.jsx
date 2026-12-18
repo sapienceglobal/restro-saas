@@ -1,20 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import Icon from "@/components/ui/Icon";
-import { couponAPI, orderAPI, paymentAPI } from "@/lib/api";
+import { couponAPI, orderAPI, paymentAPI, platformAPI } from "@/lib/api";
 import { useToast } from "@/components/ui/interactive";
 import { money as $, timg } from "@/lib/themes";
 import { validateEmail, validatePersonName, validatePhone, validateRequiredText } from "@/lib/validation";
 import { useOptionalStorefrontCart } from "./StorefrontCartContext";
 import Go from "./Go";
 
-const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-  ? loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
-  : null;
+const ENV_STRIPE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
 
 function StripeCardConfirmForm({ amount, onSuccess, onError, onCancel }) {
   const stripe = useStripe();
@@ -82,6 +80,23 @@ export default function LiveCheckoutFlow({ t, page }) {
   const [error, setError] = useState("");
   const [stripeSession, setStripeSession] = useState(null);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [stripePubKey, setStripePubKey] = useState(ENV_STRIPE_KEY);
+
+  useEffect(() => {
+    if (ENV_STRIPE_KEY) return;
+    platformAPI
+      .getPublicConfig()
+      .then((res) => {
+        const key = res?.data?.stripePublishableKey;
+        if (key) setStripePubKey(key);
+      })
+      .catch(() => {});
+  }, []);
+
+  const stripePromise = useMemo(
+    () => (stripePubKey ? loadStripe(stripePubKey) : null),
+    [stripePubKey]
+  );
 
   useEffect(() => {
     if (cart?.tableNumber && !tableNumber) {
@@ -417,6 +432,14 @@ export default function LiveCheckoutFlow({ t, page }) {
                     <div className="flex-1">
                       <b>Apple Pay / Google Pay ({stripePromise ? "Stripe Express" : "Instant Sandbox"})</b>
                       <div className="text-xs2 mut">Fast digital wallet checkout</div>
+                    </div>
+                  </label>
+                  <label className="srow cursor-pointer">
+                    <input type="radio" name="pm" checked={paymentMethod === "cash"} onChange={() => setPaymentMethod("cash")} />
+                    <Icon name="cash" size={18} />
+                    <div className="flex-1">
+                      <b>{orderType === "delivery" ? "Cash / Pay on Delivery" : "Cash / Pay at Counter"}</b>
+                      <div className="text-xs2 mut">Pay directly when you receive your order</div>
                     </div>
                   </label>
                 </div>

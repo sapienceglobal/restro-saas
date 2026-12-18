@@ -52,6 +52,7 @@ function LiveMenuInner({ t, page }) {
   }, [t.menu, selectedCategory, vegOnly, spicyOnly, bestsellerOnly, search, sortBy]);
 
   const titleMap = {
+    "menu": tableParam ? `Dine-In · Table ${tableParam}` : "Full Live Menu",
     "menu-landing": "Order Online",
     "category-listing": "Full Live Menu",
     "search-results": "Search Menu",

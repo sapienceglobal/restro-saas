@@ -111,22 +111,22 @@ export default function TablesAndQrLive() {
             {loading ? (
               <div>Loading floor plan…</div>
             ) : (
-              <div className="grid grid-cols-3 gap-3 mob:grid-cols-1">
+              <div className="grid grid-cols-3 tab:grid-cols-2 mob:grid-cols-1 gap-3">
                 {tables.map((t) => {
-                  const qrUrl = `${origin}/site/${session.tenantId}/menu?table=${encodeURIComponent(t.tableNumber)}`;
+                  const qrUrl = `${origin}/site/${session.tenantId}/dine-in-qr-session?table=${encodeURIComponent(t.tableNumber)}`;
                   return (
                     <div key={t._id} className="card">
                       <div className="card-b space-y-2">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <b className="text-lg">{t.tableNumber}</b>
                           <span className={`badge ${t.status === "available" ? "ok" : "bad"} capitalize`}>{t.status}</span>
                         </div>
                         <div className="text-xs2 text-ink-3">{t.floor} · {t.capacity} seats</div>
-                        <div className="flex gap-2 pt-2">
-                          <button type="button" className="btn sm flex-1" onClick={() => toggleStatus(t)}>
+                        <div className="flex flex-wrap gap-2 pt-2">
+                          <button type="button" className="btn sm flex-1 min-w-0 justify-center whitespace-nowrap" onClick={() => toggleStatus(t)}>
                             Toggle
                           </button>
-                          <a href={qrUrl} target="_blank" rel="noreferrer" className="btn sm primary flex-1">
+                          <a href={qrUrl} target="_blank" rel="noreferrer" className="btn sm primary flex-1 min-w-0 justify-center whitespace-nowrap">
                             QR Menu
                           </a>
                         </div>

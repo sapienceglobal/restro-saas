@@ -92,6 +92,11 @@ const PlatformTenantSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     default: null
   },
+  stripeAccountId: {
+    type: String,
+    default: '',
+    trim: true
+  },
   plan: {
     type: String,
     enum: ['starter', 'growth', 'enterprise'],

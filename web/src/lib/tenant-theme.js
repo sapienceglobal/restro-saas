@@ -48,6 +48,8 @@ export function buildLiveTheme(tenant, restaurant, categories = [], items = []) 
     fb: tc.bodyFont || base.fb,
     hero: tc.heroLayout || base.hero,
     card: tc.cardStyle || base.card,
+    logoUrl: tc.logoUrl || restaurant?.logo || "",
+    heroBannerUrl: tc.heroBannerUrl || restaurant?.coverImage || restaurant?.themeConfig?.bannerUrl || "",
     promo: {
       t: tc.announcementText || base.promo?.t || "Flat 15% off your first order",
       code: tc.promoCode || base.promo?.code || "WELCOME15",
